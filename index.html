@@ -71,6 +71,8 @@ img { -webkit-user-drag: none; }
 /* Hàng chờ gọn như ref: khay ~300px, ô ~32px, nút xáo trộn sát bên phải */
 /* Hàng chờ kéo sát mép màn hình (lấn vào lề 16px, còn ~6px) để ô to nhất mà khay vẫn mỏng */
 .tray-row { display: flex; align-items: center; gap: 5px; margin: 12px -4px 0; } /* cách hàng thùng phía trên 12px */
+.bgwrap { position: relative; }
+.bg-del { position: absolute; top: 4px; right: 4px; min-width: 32px; height: 32px; border: 0; border-radius: 16px; background: #d9534f; color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0 8px; }
 .slots {
   flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; padding: 7px 12px;
   background: url(assets/ui/tray_frame.png) center / 100% 100% no-repeat;
@@ -238,6 +240,19 @@ img { -webkit-user-drag: none; }
   background: var(--cream); border: 2.5px solid var(--teal); border-radius: 14px; padding: 8px; box-shadow: 0 6px 18px rgba(90, 61, 43, .25);
 }
 .pbar[hidden] { display: none; }
+.cropper { position: fixed; inset: 0; z-index: 3000; background: #222; display: flex; flex-direction: column; touch-action: none; }
+.cropper canvas { flex: 1; touch-action: none; cursor: grab; }
+.cr-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 10px 16px; background: #fffaf2; }
+.cr-hint { flex-basis: 100%; text-align: center; font-size: 13px; color: #7a6a58; }
+.gq { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 12px; margin: 6px 0; }
+.gq-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.gq-row .num { width: 56px; }
+.pct { display: inline-flex; align-items: center; gap: 2px; }
+.ab { display: inline-flex; gap: 6px; align-items: center; }
+.ab .num { width: 64px; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.slot { height: 44px; border-radius: 10px; border: 2px dashed #c9b8a0; background: #fffaf2; font: inherit; font-weight: 700; color: #9a8a76; cursor: pointer; }
+.slot.done { border: 2px solid #e08a3c; background: #ffe7cc; color: #6b3f12; }
 /* Danh sách chọn level trong popup: cuộn được, level đang chơi viền cam */
 .lv-pick { display: grid; gap: 6px; max-height: 190px; overflow-y: auto; text-align: left; padding: 2px; }
 .lv-pick-row { display: grid; gap: 1px; border: 2px solid var(--teal); border-radius: 10px; background: #fff8ea; padding: 6px 10px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
@@ -250,6 +265,9 @@ img { -webkit-user-drag: none; }
   display: grid; gap: 6px; background: var(--cream); border: 2.5px solid var(--accent); border-radius: 14px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(90, 61, 43, .25);
 }
 .editbar[hidden] { display: none; }
+.eb-rot { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: .85rem; }
+.eb-rot input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.eb-rot input[type=number] { width: 64px; font: inherit; font-weight: 800; color: var(--ink); background: #fff; border: 2px solid var(--cream-2); border-radius: 8px; padding: 2px 6px; }
 .eb-name { font-weight: 800; font-size: .9rem; }
 .eb-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .eb-row .btn.small { min-height: 36px; padding: 6px 4px 4px; font-size: .88rem; }
@@ -294,7 +312,8 @@ img { -webkit-user-drag: none; }
 <img class="arrow" id="arrow" src="assets/ui/arrow_down.png" alt="" hidden>
 <div class="editbar" id="editbar" hidden>
   <span class="eb-name"></span>
-  <div class="eb-row"><button class="btn small ghost" data-eb="rotl" aria-label="Xoay trái 15 độ">⟲ 15°</button><button class="btn small ghost" data-eb="rotr" aria-label="Xoay phải 15 độ">⟳ 15°</button><button class="btn small ghost" data-eb="rot0">0°</button><button class="btn small ghost" data-eb="flip">⇋ Lật</button></div>
+  <div class="eb-row"><button class="btn small ghost" data-eb="rotl" aria-label="Xoay trái 15 độ">⟲ 15°</button><button class="btn small ghost" data-eb="rotr" aria-label="Xoay phải 15 độ">⟳ 15°</button><button class="btn small ghost" data-eb="rot0">0°</button><button class="btn small ghost" data-eb="scale1" aria-label="Về cỡ gốc">100%</button><button class="btn small ghost" data-eb="flip" aria-label="Lật ngang">⇋ Lật ngang</button><button class="btn small ghost" data-eb="flipv" aria-label="Lật dọc">⇅ Lật dọc</button></div>
+  <label class="eb-row eb-rot">Góc <input type="range" id="eb-rot" min="-180" max="180" step="1" value="0" aria-label="Góc xoay (độ)"><input type="number" id="eb-rotn" min="-180" max="180" step="1" value="0" aria-label="Góc xoay (độ)"></label>
 </div>
 <div class="pbar" id="pbar" hidden>
   <div class="zoom"><button class="btn small ghost" data-act="zoom-out" aria-label="Thu nhỏ">−</button><output id="zoomv">100%</output><button class="btn small ghost" data-act="zoom-in" aria-label="Phóng to">+</button></div>
@@ -333,6 +352,11 @@ const GROUPS = [
   { name: "Ba lô", cm: 45, h: 0.5, items: ["bunny_pink", "camera_slate", "dino_sage", "hiking_green", "leather_cognac", "retro_teal", "school_blue", "starry_plum", "wicker_picnic", "drawstring"].map((n) => "backpack_" + n) },
   { name: "Chổi", cm: 120, h: 0.9, tall: true, items: ["angled", "besom", "ceiling", "coconut", "dustpan_set", "mini", "push", "rubber", "straw", "whisk"].map((n) => "broom_" + n) },
   { name: "Đàn guitar", cm: 100, h: 1.0, tall: true, pair: true, items: range(1, 7).map((n) => "guitar_" + n2(n)) },
+  { name: "Cốc", cm: 12, h: 0.2, items: ["cat_mug_sage", "enamel_camp_mug", "espresso_terracotta", "glass_latte_holder", "mug_cobalt_dots", "paper_coffee_cup", "tankard_oak", "teacup_rose_saucer", "travel_tumbler_mauve", "yunomi_speckled"].map((n) => "cup_" + n) },
+  { name: "Đồ bếp", cm: 35, h: 0.4, items: ["may_xay_sinh_to", "may_nuong_banh_mi", "may_danh_trung_de_ban", "may_pha_ca_phe", "am_dun_nuoc", "noi_com_dien", "noi_nau_cham", "noi_ap_suat", "lo_vi_song", "lo_nuong", "chao_ran", "noi_tay_cam", "noi_hai_quai", "chao_wok", "chao_nuong", "dao_bep", "thot_go", "cay_can_bot", "phoi_long", "xeng_lat_co_khe"].map((n) => "kitchen_" + n) },
+  { name: "Rau củ quả", cm: 10, h: 0.15, items: ["tao", "ca_rot", "ca_chua", "bong_cai_xanh", "ca_tim", "chanh_vang", "ot_chuong_do", "khoai_tay", "hanh_tay", "dua_leo", "le", "chuoi", "dao", "cam", "xa_lach", "bo", "bi_do", "bap_cai_tim", "dau_tay", "bap"].map((n) => "veg_" + n) },
+  { name: "Đồ điện tử", cm: 30, h: 0.3, items: ["speaker", "tablet", "smartphone", "monitor", "pc_case", "headphones", "printer", "projector", "mp3_player", "laptop"].map((n) => "device_" + n) },
+  { name: "Quần áo", cm: 50, h: 0.25, items: ["01_ao_thun_xanh_ngoc_vat_ban", "02_quan_jeans_xanh_xam_vat_sofa", "02_quan_jeans_xanh_xam", "03_ao_len_vang_mu_tat_vat_sofa", "03_ao_len_vang_mu_tat", "04_ao_so_mi_caro_do_gach_vat_ban", "04_ao_so_mi_caro_do_gach", "06_ao_hoodie_xanh_reu_vat_sofa", "06_ao_hoodie_xanh_reu", "07_ao_khoac_denim_xanh_bac_vat_sofa", "07_ao_khoac_denim_xanh_bac", "08_vay_xep_ly_nau_do_vat_ban", "11_quan_dai_xam_tu_bo_truoc", "11_quan_dai_xam_vat_sofa_tu_bo_truoc", "12_ao_cardigan_kem_vat_sofa_tu_bo_truoc", "12_ao_len_xanh_kem_tu_bo_truoc", "13_ao_khoac_denim_tu_bo_truoc", "13_ao_so_mi_caro_vat_sofa_tu_bo_truoc", "14_quan_short_vang_nhat_tu_bo_truoc", "15_ao_khoac_oliu_tu_bo_truoc"].map((n) => "clothes_" + n) },
 ];
 // Kích thước thật từng món (cm, cạnh dài nhất). Món không có trong bảng dùng cm mặc định của nhóm.
 // shortcut: số đo ước lượng từ hình; designer chỉnh lại trong bảng này khi có số chuẩn.
@@ -346,6 +370,15 @@ const REAL_CM = {
   broom_mini: 40, broom_whisk: 45, broom_dustpan_set: 50, broom_coconut: 90, broom_besom: 110, broom_straw: 110,
   broom_angled: 120, broom_rubber: 120, broom_push: 130, broom_ceiling: 150,
   guitar_06: 85,
+  // shortcut: ước lượng theo đồ thật, chỉnh lại khi có số chuẩn
+  cup_espresso_terracotta: 8, cup_yunomi_speckled: 9, cup_cat_mug_sage: 11, cup_glass_latte_holder: 13, cup_teacup_rose_saucer: 14,
+  cup_paper_coffee_cup: 14, cup_tankard_oak: 16, cup_travel_tumbler_mauve: 20,
+  kitchen_am_dun_nuoc: 25, kitchen_phoi_long: 28, kitchen_dao_bep: 30, kitchen_may_nuong_banh_mi: 30, kitchen_noi_com_dien: 30,
+  kitchen_xeng_lat_co_khe: 32, kitchen_lo_vi_song: 50, kitchen_lo_nuong: 50, kitchen_may_xay_sinh_to: 40, kitchen_thot_go: 40,
+  kitchen_chao_nuong: 40, kitchen_chao_ran: 45, kitchen_chao_wok: 45, kitchen_cay_can_bot: 45,
+  veg_dau_tay: 4, veg_ca_chua: 7, veg_dao: 7, veg_tao: 8, veg_chanh_vang: 8, veg_hanh_tay: 8, veg_cam: 8, veg_khoai_tay: 9,
+  veg_le: 10, veg_ot_chuong_do: 10, veg_bo: 10, veg_bong_cai_xanh: 15, veg_ca_rot: 18, veg_chuoi: 18, veg_bap_cai_tim: 18,
+  veg_ca_tim: 20, veg_dua_leo: 20, veg_xa_lach: 20, veg_bap: 20, veg_bi_do: 25,
 };
 // Cỡ hiển thị = nén kích thước thật theo luỹ thừa 0.45 rồi kẹp [0.5, 1.25] đơn vị thế giới:
 // đồ nhỏ vẫn đủ to để nhìn/chạm, đồ dài (chổi, đàn) không lấn cả phòng. Ba lô 45cm ≈ 1.0, kính 14cm ≈ 0.59.
@@ -377,7 +410,7 @@ const FLOOR_GRID = [-3.0, -2.0, -1.0, 0.0, 0.9].flatMap((z) => [-2.3, -1.15, 0, 
 
 // Cấu hình Level Build (lưu trong trình duyệt của người dùng).
 // levels: danh sách level đã lưu; mỗi level = cấu hình + seed nội bộ (để tạo lại đúng map đó).
-const BUILD = { clump: 30, zones: {}, sizes: {}, disabled: {}, groupsCount: 4, perGroup: 5, bg: "room:cream", custom: [], customBg: null, levels: [], draftName: "", editingId: null };
+const BUILD = { clump: 30, zones: {}, sizes: {}, disabled: {}, groupsCount: 4, perGroup: 5, total: 20, perMin: 4, perMax: 6, bg: "room:cream", custom: [], customBg: null, levels: [], draftName: "", editingId: null };
 let playCustom = false, CUR = null; // CUR: map đang chơi từ Level Build (levelId = null nghĩa là bản xem trước chưa lưu)
 
 const SPOTS = [
@@ -419,7 +452,16 @@ function imageSprite(im, maxPx) {
   const s = maxPx / Math.max(im.naturalWidth, im.naturalHeight);
   const c = mkCanvas(im.naturalWidth * s, im.naturalHeight * s);
   const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(im, 0, 0, c.width, c.height);
-  return finishSprite(c);
+  return Object.assign(finishSprite(c), { maxPx });
+}
+// Sprite nét cho món có cỡ riêng: vẽ lại từ ảnh gốc theo bậc 5% (làm tròn lên rồi thu nhẹ khi vẽ), có cache.
+const SCALED = new Map();
+function spriteFor(it) {
+  const base = sprites[it.file], k = it.scale || 1;
+  if (k === 1 || !base?.maxPx || !IMG[it.file]?.naturalWidth) return [base, k];
+  const kb = Math.ceil(k * 20) / 20, key = `${it.file}@${base.maxPx}@${kb}`;
+  if (!SCALED.has(key)) { if (SCALED.size > 300) SCALED.clear(); SCALED.set(key, imageSprite(IMG[it.file], Math.round(base.maxPx * kb))); }
+  return [SCALED.get(key), k / kb];
 }
 
 // ---------- Background: vẽ một lần theo thứ tự tác giả (như layer PSD). Tông kem + xanh ngọc theo mockup ----------
@@ -427,6 +469,22 @@ function shade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
   return `rgb(${Math.round(((n >> 16) & 255) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`;
 }
+function imgRect(o = bgOptions().find((b) => b.id === BG.id) || {}) { // ảnh nền trong toạ độ layout
+  const nw = o.size?.[0] ?? BG_IMG.naturalWidth, nh = o.size?.[1] ?? BG_IMG.naturalHeight, lw = ZG0.w * ZC, lh = ZG0.h * ZC;
+  if (o.floor) { // ảnh có khai báo sàn: đặt sao cho vùng sàn nằm gọn trong lưới vùng tô
+    const xs = o.floor.flatMap((p) => p.filter((_, i) => i % 2 === 0)), ys = o.floor.flatMap((p) => p.filter((_, i) => i % 2));
+    const fx0 = Math.min(...xs), fx1 = Math.max(...xs), fy0 = Math.min(...ys), fy1 = Math.max(...ys);
+    const s = Math.min(lw / (fx1 - fx0), lh / (fy1 - fy0));
+    return { lx: ZG0.gx * ZC + (lw - (fx1 - fx0) * s) / 2 - fx0 * s, ly: ZG0.gy * ZC + (lh - (fy1 - fy0) * s) / 2 - fy0 * s, iw: nw * s, ih: nh * s };
+  }
+  const s = Math.max(lw / nw, lh / nh) * 1.15;
+  const iw = nw * s, ih = nh * s;
+  return { lx: ZG0.gx * ZC + (lw - iw) / 2, ly: ZG0.gy * ZC + (lh - ih) / 2, iw, ih };
+}
+// Nền ảnh: khung SCENE (px ảnh) vừa khít màn hình; phần ảnh rộng hơn khung thì vuốt ngang để xem.
+const SCENE = { w: 591, h: 1280 };
+let sceneX = 0, sceneMax = 0, sceneOx = 0; // lệch ngang hiện tại / tối đa mỗi phía (px màn hình) / ox khi ở giữa
+function setSceneX(x) { sceneX = clamp(x, -sceneMax, sceneMax); view.ox = sceneOx + sceneX; drawBackground(); }
 function drawBackground() {
   bg = mkCanvas(W * dpr, H * dpr);
   const g = bg.getContext("2d");
@@ -434,9 +492,7 @@ function drawBackground() {
   if (BG.type === "image") { // ảnh nền: neo theo khung toạ độ game (phủ lưới vùng tô ×1.15), không theo màn hình → vùng tô không lệch khi đổi tỉ lệ màn hình
     g.fillStyle = "#e9dcc8"; g.fillRect(0, 0, W, H);
     if (BG_IMG?.naturalWidth) {
-      const lw = ZG.w * ZC, lh = ZG.h * ZC, s = Math.max(lw / BG_IMG.naturalWidth, lh / BG_IMG.naturalHeight) * 1.15;
-      const iw = BG_IMG.naturalWidth * s, ih = BG_IMG.naturalHeight * s, k = view.k / LK;
-      const lx = ZG.gx * ZC + (lw - iw) / 2, ly = ZG.gy * ZC + (lh - ih) / 2;
+      const { lx, ly, iw, ih } = imgRect(), k = view.k / LK;
       g.drawImage(BG_IMG, view.ox + lx * k, view.oy + ly * k, iw * k, ih * k);
     }
     return;
@@ -514,14 +570,42 @@ function levelConfig(n) {
 }
 // Map từ Level Build: chọn ngẫu nhiên (theo seed) groupsCount nhóm trong các nhóm còn món được bật.
 const enabledItems = (gi, c = BUILD) => GROUPS[gi].items.filter((k) => !c.disabled[k]);
+// Tổng món T, mỗi thùng A–B món: T chỉnh về số gần nhất chia được thành các thùng A–B.
+function fitTotal(T, A, B) {
+  for (let d = 0; ; d++) for (const t of [T - d, T + d]) if (t >= A && Math.ceil(t / B) <= Math.floor(t / A)) return t;
+}
+// Số món từng thùng (theo seed rand); level cũ (groupsCount × perGroup) giữ nguyên.
+function boxCounts(c) {
+  if (c.total == null) return Array(c.groupsCount).fill(c.perGroup);
+  return splitBoxes(c.total, c.perMin, c.perMax);
+}
+function splitBoxes(total, A, B) { // chia T (đã chỉnh) thành các thùng A–B món, ngẫu nhiên theo seed
+  const T = fitTotal(total, A, B), lo = Math.ceil(T / B), hi = Math.floor(T / A);
+  const n = lo + Math.floor(rand() * (hi - lo + 1)), out = Array(n).fill(A);
+  for (let left = T - n * A; left > 0;) { const i = Math.floor(rand() * n); if (out[i] < B) { out[i]++; left--; } }
+  return out;
+}
+const gqCount = (gi) => { const r = groupQty(BUILD).find(([g]) => g === gi); return r ? fitTotal(r[1], BUILD.perMin, BUILD.perMax) : 0; };
+// Chế độ "theo từng nhóm": byGroup[tên nhóm] = % của tổng; số món = tổng × % (chia dư lớn nhất), rồi chia thùng A–B trong nhóm.
+function groupQty(c) {
+  const rows = GROUPS.map((g, gi) => [gi, c.byGroup?.[g.name] || 0]).filter(([gi, p]) => p > 0 && enabledItems(gi, c).length);
+  const sum = rows.reduce((s, [, p]) => s + p, 0); if (!sum) return [];
+  const raw = rows.map(([gi, p]) => [gi, (c.total * p) / sum]), out = raw.map(([gi, v]) => [gi, Math.floor(v)]);
+  let left = c.total - out.reduce((s, [, n]) => s + n, 0);
+  raw.map(([, v], i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i][1]++; left--; } });
+  return out.filter(([, n]) => n > 0);
+}
+const qtyText = (lv) => lv.qtyMode === "group" ? `${groupQty(lv).reduce((s, [, n]) => s + fitTotal(n, lv.perMin, lv.perMax), 0)} món theo ${groupQty(lv).length} nhóm · ${lv.perMin}–${lv.perMax} món/thùng` : lv.total != null ? `${fitTotal(lv.total, lv.perMin, lv.perMax)} món · ${lv.perMin}–${lv.perMax} món/thùng` : `${lv.groupsCount} thùng × ${lv.perGroup} món`;
 function builderConfig() {
   const c = CUR, items = (gi) => enabledItems(gi, c);
   const avail = [...GROUPS.keys()].filter((gi) => items(gi).length);
-  // nhiều thùng hơn số nhóm: lặp lại nhóm (2 thùng "Sách vở"…); mỗi thùng nhận đúng perGroup món
-  const order = shuffle(avail), groups = Array.from({ length: c.groupsCount }, (_, i) => order[i % order.length]);
-  const total = groups.reduce((s, gi) => s + Math.min(c.perGroup, items(gi).length), 0);
+  // nhiều thùng hơn số nhóm: lặp lại nhóm (2 thùng "Sách vở"…); mỗi thùng nhận đúng số món của nó (counts)
+  let counts, groups;
+  if (c.qtyMode === "group") { counts = []; groups = []; for (const [gi, n] of groupQty(c)) for (const k of splitBoxes(n, c.perMin, c.perMax)) { counts.push(k); groups.push(gi); } }
+  else { counts = boxCounts(c); const order = shuffle(avail); groups = counts.map((_, i) => order[i % order.length]); }
+  const total = counts.reduce((a, b) => a + b, 0);
   const cap = activeSpots().reduce((s, p) => s + p.max, 0);
-  return { groups, perGroup: c.perGroup, pools: Object.fromEntries(groups.map((gi) => [gi, items(gi)])), extraLayer: Math.max(0, Math.ceil((total - cap) / activeSpots().length)) };
+  return { groups, counts, pools: Object.fromEntries(groups.map((gi) => [gi, items(gi)])), extraLayer: Math.max(0, Math.ceil((total - cap) / activeSpots().length)) };
 }
 const activeSpots = () => (BG.type === "image" ? FLOOR_GRID : SPOTS);
 
@@ -557,10 +641,10 @@ function spritePts(spr) { // điểm đặc của sprite, lấy mẫu bước 2p
 }
 // Các ô lưới (CELL px layout) mà món phủ lên, đã tính xoay/lật quanh tâm sprite như lúc vẽ.
 function cellsOf(it) {
-  const spr = sprites[it.file], sc = LK / (view.k * dpr), [px, py] = PL(...it.pos);
-  const cy = py - (spr.foot - spr.h / 2) * sc, c = Math.cos(it.rot), s = Math.sin(it.rot), f = it.flip ? -1 : 1, pts = spritePts(spr), out = new Set();
+  const spr = sprites[it.file], sc = (LK / (view.k * dpr)) * (it.scale || 1), [px, py] = PL(...it.pos);
+  const cy = py - (spr.foot - spr.h / 2) * sc, c = Math.cos(it.rot), s = Math.sin(it.rot), f = it.flip ? -1 : 1, fv = it.flipV ? -1 : 1, pts = spritePts(spr), out = new Set();
   for (let i = 0; i < pts.length; i += 2) {
-    const lx = (pts[i] - spr.w / 2) * sc * f, ly = (pts[i + 1] - spr.h / 2) * sc;
+    const lx = (pts[i] - spr.w / 2) * sc * f, ly = (pts[i + 1] - spr.h / 2) * sc * fv;
     out.add(Math.floor((px + lx * c - ly * s) / CELL) * 65536 + Math.floor((cy + lx * s + ly * c) / CELL));
   }
   return out;
@@ -572,7 +656,7 @@ function cellsOf(it) {
 // nên luật "không đè lên món ở gần hơn" vẫn đúng với cả ảnh nền.
 const ZC = 4;
 const ZONE_COLORS = ["#e0533d", "#2f8fd6", "#e3b52a", "#3fa35b", "#9b59c9", "#e07bb0"];
-const ZG = (() => { // khung lưới = hình chiếu hộp CONTENT + lề
+let ZG = (() => { // khung lưới = hình chiếu hộp CONTENT + lề
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < 8; i++) {
     const [sx, sy] = PL(i & 1 ? CONTENT.x1 : CONTENT.x0, i & 2 ? CONTENT.y1 : CONTENT.y0, i & 4 ? CONTENT.z1 : CONTENT.z0);
@@ -581,6 +665,10 @@ const ZG = (() => { // khung lưới = hình chiếu hộp CONTENT + lề
   const gx = Math.floor(x0 / ZC) - 6, gy = Math.floor(y0 / ZC) - 6;
   return { gx, gy, w: Math.ceil(x1 / ZC) + 6 - gx, h: Math.ceil(y1 / ZC) + 6 - gy };
 })();
+// Lưới vùng tô thật = ZG0 nới rộng ra mọi phía để tô được khắp ảnh nền (cả tường, mép trái/phải đã kéo tay).
+// ZG0 vẫn là khung neo ảnh (imgRect) nên cỡ ảnh/đồ vật không đổi.
+const ZG0 = ZG, ZPAD = { l: 30, r: 30, t: 110, b: 110 };
+ZG = { gx: ZG0.gx - ZPAD.l, gy: ZG0.gy - ZPAD.t, w: ZG0.w + ZPAD.l + ZPAD.r, h: ZG0.h + ZPAD.t + ZPAD.b };
 // layout (lx, ly) → thế giới (x, z) trên mặt phẳng cao y (nghịch đảo PL)
 function layoutToWorld(lx, ly, y = 0) {
   const a = lx / LK, b = -ly / LK - y * UP_V[1], det = RIGHT_V[0] * UP_V[2] - RIGHT_V[2] * UP_V[0];
@@ -596,7 +684,17 @@ const defaultColors = () => {
     { name: "Màu 4", deny: [] }, { name: "Màu 5", deny: [] }, { name: "Màu 6", deny: [] }];
 };
 // Vùng mặc định khi chưa tô: phòng vẽ bằng code = sàn + bàn/ghế + kệ; ảnh nền = một vùng sàn.
+const inPoly = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > y) !== (p[j + 1] > y) && x < ((p[j] - p[i]) * (y - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
 function defaultCells(bgId) {
+  const o = bgOptions().find((b) => b.id === bgId);
+  if (o?.floor) { // ảnh có khai báo sàn (toạ độ px ảnh): ô thuộc sàn và không nằm trong đồ nội thất
+    const r = imgRect(o), k = o.size[1] / r.ih, cells = new Uint8Array(ZG.w * ZG.h);
+    for (let i = 0; i < cells.length; i++) {
+      const [lx, ly] = cellCenter(i), x = (lx - r.lx) * k, y = (ly - r.ly) * k;
+      if (o.floor.some((p) => inPoly(x, y, p)) && !o.holes?.some((p) => inPoly(x, y, p))) cells[i] = bit(1);
+    }
+    return cells;
+  }
   const SURF_ROOM = [
     { c: 3, x0: -2.4, x1: 0.7, z0: -3.35, z1: -3.2, y: 2.25 }, // kệ
     { c: 2, x0: -1.5, x1: 0.75, z0: -2.9, z1: -2.15, y: 1.46 }, // mặt bàn
@@ -621,17 +719,26 @@ function indexZone(zone) {
 }
 // Vùng của một background: bản đã tô (BUILD.zones) hoặc mặc định. Bản tô rỗng / khác kích thước lưới thì dùng mặc định.
 // Bản lưu cũ (mỗi ô 1 màu, giá trị 1..6) được đổi sang bitmask khi đọc.
+// Vùng tô theo level: BUILD.zones["<tên level>|<bg>"]; level chưa tô riêng thì dùng vùng của nền.
+let ZLEVEL = null; // tên level đang chơi / đang sửa
+const zkey = (bgId) => (ZLEVEL && BUILD.zones[ZLEVEL + "|" + bgId] ? ZLEVEL + "|" + bgId : bgId);
+const dropZones = (bgId) => { for (const k of Object.keys(BUILD.zones)) if (k === bgId || k.endsWith("|" + bgId)) delete BUILD.zones[k]; };
 function zoneOf(bgId) {
-  const saved = BUILD.zones[bgId];
-  if (ZCACHE[bgId] && ZCACHE[bgId].src === saved) return ZCACHE[bgId].zone;
+  const key = zkey(bgId), saved = BUILD.zones[key];
+  if (ZCACHE[key] && ZCACHE[key].src === saved) return ZCACHE[key].zone;
   let zone = null;
-  if (saved && saved.w === ZG.w && saved.h === ZG.h) {
+  if (saved && saved.w === ZG0.w && saved.h === ZG0.h) { // vùng tô trên lưới cũ (nhỏ): đặt vào giữa lưới mới
+    const old = unrle(saved.cells, ZG0.w * ZG0.h), cells = new Uint8Array(ZG.w * ZG.h);
+    for (let i = 0; i < old.length; i++) if (old[i]) cells[(Math.floor(i / ZG0.w) + ZPAD.t) * ZG.w + (i % ZG0.w) + ZPAD.l] = old[i];
+    if (saved.fmt !== "mask") for (let i = 0; i < cells.length; i++) if (cells[i]) cells[i] = bit(cells[i]);
+    zone = indexZone({ colors: saved.colors, cells, custom: true });
+  } else if (saved && saved.w === ZG.w && saved.h === ZG.h) {
     const cells = unrle(saved.cells, ZG.w * ZG.h);
     if (saved.fmt !== "mask") for (let i = 0; i < cells.length; i++) if (cells[i]) cells[i] = bit(cells[i]);
     zone = indexZone({ colors: saved.colors, cells, custom: true });
   }
   if (!zone?.all.length) zone = indexZone({ colors: defaultColors(), cells: defaultCells(bgId), custom: false });
-  ZCACHE[bgId] = { src: saved, zone };
+  ZCACHE[key] = { src: saved, zone };
   return zone;
 }
 const curZone = () => zoneOf(BG.id);
@@ -679,13 +786,18 @@ function makePiles(items, zone, clump) {
 // Thử tối đa 8 lần cho chân món rơi vào ô cho phép; không được thì đặt đúng tâm cụm. Đồ cao (chổi, đàn) gần như đứng thẳng.
 const posPicker = (zone, clump) => (it) => {
   const p = it.pile, tall = GROUPS[it.g].tall, spread = 1.6 - clump;
-  let lx, ly, ok = false;
-  for (let t = 0; t < 8 && !ok; t++) {
-    if (p) { lx = p.lx + gauss() * 14 * spread; ly = p.ly + gauss() * 9 * spread; }
+  // cả đáy món (giữa, 2 mép, hơi lùi vào trong) phải nằm trong vùng cho phép, không chỉ điểm chân giữa → không lòi ra ngoài vùng tô
+  const hw = sizeOf(it.key, it.g) * LK * 0.32, okAt = (x, y) => allows(zone, zone.cells[cellAt(x, y)] || 0, it.g);
+  const fits = (x, y) => okAt(x, y) && okAt(x - hw, y) && okAt(x + hw, y) && okAt(x, y - hw * 0.5) && okAt(x - hw, y - hw * 0.5) && okAt(x + hw, y - hw * 0.5);
+  let lx, ly, ok = false, fx, fy;
+  for (let t = 0; t < 30 && !ok; t++) {
+    if (p && t < 20) { lx = p.lx + gauss() * 14 * spread * (1 - t / 25); ly = p.ly + gauss() * 9 * spread * (1 - t / 25); }
     else { [lx, ly] = cellCenter(randomCell(zone, it.g)); lx += (rand() - 0.5) * ZC; ly += (rand() - 0.5) * ZC; }
-    ok = allows(zone, zone.cells[cellAt(lx, ly)] || 0, it.g);
+    ok = fits(lx, ly); if (fx === undefined && okAt(lx, ly)) { fx = lx; fy = ly; }
   }
-  if (!ok && p) { lx = p.lx; ly = p.ly; }
+  if (!ok) { // vùng quá hẹp cho cả đáy món: ít nhất giữ chân trong vùng
+    if (fx !== undefined) { lx = fx; ly = fy; } else if (p) { lx = p.lx; ly = p.ly; }
+  }
   const [x, z] = layoutToWorld(lx, ly);
   it.pos = [x, 0, z]; it.surf = zone.cells[cellAt(lx, ly)] || 0;
   it.rot = (rand() - 0.5) * (tall ? 0.3 : 1.1); it.flip = rand() < 0.5;
@@ -730,12 +842,13 @@ function placeItem(it, L, pick) {
 
 // Bot tham lam (2 thùng mở, không dùng booster): luôn nhặt món khớp thùng; không có thì nhặt món mở khoá được nhiều món có ích nhất,
 // ưu tiên nhóm sắp tới trong hàng thùng. Trả về số ô chờ tối đa đã dùng (> SLOT_FREE = thua).
+let CAPS = {};
 function simulate(items, queue) {
-  const per = items.length / queue.length, gone = new Set(), q = queue.slice(), active = [];
+  const caps = Object.fromEntries(Object.entries(CAPS).map(([g, a]) => [g, a.slice()])), gone = new Set(), q = queue.slice(), active = [];
   let slots = [], peak = 0;
   const open = () => { // mở thùng mới tới khi đủ 2; món cùng nhóm đang ở ô chờ tự bay vào
     while (active.length < 2 && q.length) {
-      const c = { g: q.shift(), left: per }; active.push(c);
+      const g = q.shift(), c = { g, left: caps[g].shift() }; active.push(c);
       let j; while (c.left && (j = slots.indexOf(c.g)) >= 0) { slots.splice(j, 1); c.left--; }
       if (!c.left) active.splice(active.indexOf(c), 1);
     }
@@ -761,7 +874,7 @@ function simulate(items, queue) {
 // Bot kiểm tra tối đa 12 bản; giữ bản giải được (dư ≥ 1 ô) có số ô chờ cần dùng gần `target` nhất = độ khó; không có thì bản cần ít ô nhất.
 function generateScatter(items, queue, target) {
   const zone = curZone(), clump = clumpOf(), qi = (g) => queue.indexOf(g);
-  const keys = ["pos", "surf", "rot", "flip", "cells", "tot", "vis", "seq", "pile"];
+  const keys = ["pos", "surf", "rot", "flip", "flipV", "cells", "tot", "vis", "seq", "pile"];
   let best = null;
   for (let a = 0; a < 12; a++) {
     makePiles(items, zone, clump);
@@ -792,7 +905,7 @@ function unproject(sx, sy, y) {
   const a = (sx - view.ox) / view.k, b = (view.oy - sy) / view.k - y * UP_V[1], det = RIGHT_V[0] * UP_V[2] - RIGHT_V[2] * UP_V[0];
   return [(a * UP_V[2] - RIGHT_V[2] * b) / det, (RIGHT_V[0] * b - UP_V[0] * a) / det];
 }
-const layoutOf = (items) => items.map((it) => ({ pos: it.pos.slice(), surf: it.surf, rot: it.rot, flip: it.flip, seq: it.seq }));
+const layoutOf = (items) => items.map((it) => ({ pos: it.pos.slice(), surf: it.surf, rot: it.rot, flip: it.flip, flipV: !!it.flipV, scale: it.scale || 1, seq: it.seq }));
 // Chế độ sửa (chỉ map Level Build): chạm chọn món; kéo để đổi chỗ — đặt được BẤT KỲ ĐÂU, không theo vùng tô (vùng tô chỉ dùng khi gen).
 // Món vừa kéo nằm trên cùng. Món đang chọn xoay/lật bằng thanh "Sửa món" hoặc phím Q/E (xoay 5°), F (lật), R (về 0°).
 let drag = null;
@@ -807,7 +920,7 @@ function commitEdit() {
   rebuildGraph(st.items); updateBlocked();
   if (st.items.every((i) => i.state === "pile")) {
     st.peak = simulate(st.items, st.queue0);
-    toast(st.peak <= SLOT_FREE ? `Bot giải được: cần tối đa ${st.peak}/${SLOT_FREE} ô chờ` : `Bot không giải được với ${SLOT_FREE} ô chờ`, 1600);
+    if (st.peak > SLOT_FREE) toast(`Bot không giải được với ${SLOT_FREE} ô chờ`, 1600); // chỉ báo khi không giải được
   }
   CUR.layout = layoutOf(st.items); CUR.layoutDirty = true; updateBar();
 }
@@ -815,8 +928,9 @@ function updateEditBar() {
   const bar = $("#editbar"), it = st?.edit ? st.sel : null;
   bar.hidden = !st?.edit;
   if (bar.hidden) return;
-  bar.querySelector(".eb-name").textContent = it ? `${GROUPS[it.g].name} · ${Math.round((it.rot * 180) / PI)}°${it.flip ? " · lật" : ""}` : "Chạm một món để chọn";
-  bar.querySelectorAll("button").forEach((b) => (b.disabled = !it));
+  bar.querySelector(".eb-name").textContent = it ? `${GROUPS[it.g].name} · ${Math.round((it.rot * 180) / PI)}° · ${Math.round((it.scale || 1) * 100)}%${it.flip ? " · lật ngang" : ""}${it.flipV ? " · lật dọc" : ""}` : "Chạm một món để chọn";
+  bar.querySelectorAll("button, input").forEach((b) => (b.disabled = !it));
+  const deg = it ? Math.round((it.rot * 180) / PI) : 0; $("#eb-rot").value = deg; if (document.activeElement !== $("#eb-rotn")) $("#eb-rotn").value = deg;
 }
 function editSel(act) {
   const it = st?.edit && st.sel;
@@ -827,12 +941,28 @@ function editSel(act) {
   if (act === "rotl5") step(-5);
   if (act === "rotr5") step(5);
   if (act === "rot0") it.rot = 0;
+  if (act === "scale1") it.scale = 1;
   if (act === "flip") it.flip = !it.flip;
+  if (act === "flipv") it.flipV = !it.flipV;
   commitEdit(); updateEditBar();
+}
+// Khung chọn quanh món (toạ độ canvas): hình vuông nửa cạnh h, 4 góc kéo để zoom; núm tròn phía trên (k) kéo để xoay.
+function selRing() {
+  const r = st?.edit && st.sel && st.lastList?.find(({ e }) => e.it === st.sel)?.r;
+  if (!r) return null;
+  const h = Math.max(r.w, r.h) * 0.55, a = st.sel.rot || 0, d = h + 28 / cam.s;
+  return { cx: r.cx, cy: r.cy, h, kx: r.cx + d * Math.sin(a), ky: r.cy - d * Math.cos(a) };
 }
 stage.addEventListener("pointerdown", (ev) => {
   if (!st?.edit) return;
-  const [mx, my] = toCanvas(ev.clientX, ev.clientY), e = hitTest(mx, my);
+  const [mx, my] = toCanvas(ev.clientX, ev.clientY), g = selRing();
+  const near = (x, y) => Math.hypot(mx - x, my - y) < 16 / cam.s;
+  const mode = g && !ptrs.size && (near(g.kx, g.ky) ? "rot" : [[-1, -1], [1, -1], [1, 1], [-1, 1]].some(([sx, sy]) => near(g.cx + sx * g.h, g.cy + sy * g.h)) ? "scale" : null);
+  if (mode) { // núm tròn → xoay; góc vuông → zoom
+    drag = { rot: true, mode, it: st.sel, a0: Math.atan2(my - g.cy, mx - g.cx), cx: g.cx, cy: g.cy, d0: Math.max(1, Math.hypot(mx - g.cx, my - g.cy)), sc0: st.sel.scale || 1, rot0: st.sel.rot, pos0: st.sel.pos.slice(), surf0: st.sel.surf, moved: true };
+    stage.setPointerCapture(ev.pointerId); return;
+  }
+  const e = hitTest(mx, my);
   if (!e?.it || e.it.state !== "pile" || ptrs.size > 1) return;
   const [fx, fy] = P(...e.it.pos);
   st.sel = e.it; updateEditBar();
@@ -841,6 +971,14 @@ stage.addEventListener("pointerdown", (ev) => {
 });
 stage.addEventListener("pointermove", (ev) => {
   if (!drag || ptrs.size > 1) return;
+  if (drag.rot) { // xoay theo góc quét quanh tâm; giữ Shift để bắt bước 15°
+    const g = drag, [mx, my] = toCanvas(ev.clientX, ev.clientY); // tâm giữ cố định từ lúc bắt đầu kéo
+    let a = drag.rot0 + Math.atan2(my - g.cy, mx - g.cx) - drag.a0; a = Math.atan2(Math.sin(a), Math.cos(a));
+    if (ev.shiftKey) a = Math.round(a / (PI / 12)) * (PI / 12);
+    if (drag.mode === "rot") drag.it.rot = a;
+    else drag.it.scale = clamp((drag.sc0 * Math.hypot(mx - g.cx, my - g.cy)) / drag.d0, 0.3, 3); // kéo góc ra xa tâm = to, vào gần = nhỏ
+    updateEditBar(); return;
+  }
   if (!drag.moved && Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < 4) return; // chạm nhẹ = chỉ chọn
   if (!drag.moved) { drag.moved = true; drag.it.seq = ++st.seq; } // nhấc lên trên cùng khi bắt đầu kéo
   const [mx, my] = toCanvas(ev.clientX, ev.clientY), it = drag.it, [lx, ly] = screenToLayout(mx - drag.dx, my - drag.dy);
@@ -857,7 +995,7 @@ stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
 addEventListener("keydown", (e) => {
   if (!st?.edit || !st.sel || e.target.matches?.("input, textarea, select") || e.ctrlKey || e.metaKey) return;
-  const act = { q: "rotl5", e: "rotr5", f: "flip", r: "rot0" }[e.key.toLowerCase()];
+  const act = { q: "rotl5", e: "rotr5", f: "flip", v: "flipv", r: "rot0" }[e.key.toLowerCase()];
   if (act) { e.preventDefault(); editSel(act); }
 });
 
@@ -875,13 +1013,18 @@ function placeOnTop(it) {
 }
 
 function start() {
+  if (!playCustom) ZLEVEL = null;
   cols.forEach((c) => { c.replaceChildren(); c.classList.remove("empty"); });
   document.querySelectorAll(".overlay, .flyer, .toast").forEach((o) => o.remove());
   rand = playCustom ? mulberry32(CUR.seed) : Math.random;
   const cfg = playCustom ? builderConfig() : levelConfig(level);
   const spots = activeSpots().map((s) => ({ ...s, max: s.max + cfg.extraLayer, stack: [], gd: groundDepth(s.x, s.z) }));
   // số món mỗi nhóm không giới hạn: hết mẫu thì lặp lại mẫu (xoay/lật khác nhau)
-  const items = cfg.groups.flatMap((g) => { const pool = shuffle((cfg.pools?.[g] || GROUPS[g].items).slice()); return Array.from({ length: cfg.perGroup }, (_, i) => pool[i % pool.length]).map((key) => ({
+  const counts = cfg.counts || cfg.groups.map(() => cfg.perGroup);
+  CAPS = {}; cfg.groups.forEach((g, i) => (CAPS[g] ||= []).push(counts[i])); // sức chứa từng thùng theo nhóm (nhóm lặp = nhiều thùng)
+  // ưu tiên món khác nhau trong cùng nhóm: các thùng cùng nhóm dùng chung 1 vòng xáo trộn, hết mẫu mới xáo lại và lặp
+  const cyc = {}, nextKey = (g) => { const c = (cyc[g] ||= { pool: [], i: 0 }); if (c.i >= c.pool.length) { c.pool = shuffle((cfg.pools?.[g] || GROUPS[g].items).slice()); c.i = 0; } return c.pool[c.i++]; };
+  const items = cfg.groups.flatMap((g, bi) => { return Array.from({ length: counts[bi] }, () => nextKey(g)).map((key) => ({
     key, g, h: hOf(key, g), file: fileOf(GROUPS[g], key, rand() < 0.5 ? "front" : "back"),
     state: "pile", jx: (rand() - 0.5) * 0.14, jz: (rand() - 0.5) * 0.14, anim: null,
   })); });
@@ -895,7 +1038,7 @@ function start() {
   }
   else { distribute(items, spots); queue = shuffle(cfg.groups.slice()); } // giữ đúng thứ tự gọi rand cũ để level đã lưu không đổi
   st = {
-    items, spots, queue, queue0: queue.slice(), per: items.length / queue.length, layout: LAYOUT, peak, seq: Math.max(0, ...items.map((i) => i.seq || 0)), edit: false, boxes: [null, null, null], boxUnlocked: 2,
+    items, spots, queue, queue0: queue.slice(), caps: Object.fromEntries(Object.entries(CAPS).map(([g, a]) => [g, a.slice()])), layout: LAYOUT, peak, seq: Math.max(0, ...items.map((i) => i.seq || 0)), edit: false, boxes: [null, null, null], boxUnlocked: 2,
     slots: Array(SLOT_FREE + SLOT_LOCKED).fill(null), unlocked: SLOT_FREE,
     elapsed: 0, over: false, paused: false, total: items.length, tutorial: level === 1 && !playCustom ? 2 : 0, praise: 0,
   };
@@ -906,7 +1049,7 @@ function start() {
   for (let b = 0; b < 3; b++) b < st.boxUnlocked ? spawnBox(b, false) : renderLockedCrate(b);
   updateBlocked(); hud();
   if (level === 1 && !playCustom) toast("Chạm để nhặt đồ vật phù hợp. Món bên dưới chỉ lấy được khi món phía trên đã được nhặt.", 3500);
-  else if (peak !== null && (playCustom || showOrder)) toast(peak <= SLOT_FREE ? `Bot giải được: cần tối đa ${peak}/${SLOT_FREE} ô chờ` : `Bot không giải được với ${SLOT_FREE} ô chờ, nên Gen lại`, 2600);
+  else if (peak !== null && peak > SLOT_FREE && (playCustom || showOrder)) toast(`Bot không giải được với ${SLOT_FREE} ô chờ, nên Gen lại`, 2600);
 }
 
 function stackBase(sp, i, it) {
@@ -928,18 +1071,18 @@ function drawList() {
   return list.sort((a, b) => a.gd - b.gd || a.sub - b.sub);
 }
 function placeOf(e, now) {
-  const spr = sprites[e.it.file];
+  const [spr, k0] = spriteFor(e.it); // món có cỡ riêng dùng sprite vẽ lại đúng cỡ để không mờ
   const base = e.sp ? stackBase(e.sp, e.i, e.it) : e.it.pos;
-  let [bx, by] = P(...base), s = 1;
+  let [bx, by] = P(...base), s = k0;
   const a = e.it && e.it.anim;
   if (a) {
     const k = Math.min(1, (now - a.t0) / a.dur);
-    if (a.type === "pop") { s = Math.max(0.05, k); by -= Math.sin(k * PI) * view.k * 0.5; }
+    if (a.type === "pop") { s *= Math.max(0.05, k); by -= Math.sin(k * PI) * view.k * 0.5; }
     if (a.type === "shake") bx += Math.sin(k * PI * 6) * 4 * (1 - k);
     if (k >= 1) e.it.anim = null;
   }
   const w = spr.w / dpr * s, h = spr.h / dpr * s, y = by - spr.foot / dpr * s;
-  return { spr, x: bx - w / 2, y, w, h, s, bx, by, cx: bx, cy: y + h / 2, rot: e.it?.rot || 0, flip: !!e.it?.flip };
+  return { spr, x: bx - w / 2, y, w, h, s, bx, by, cx: bx, cy: y + h / 2, rot: e.it?.rot || 0, flip: !!e.it?.flip, flipV: !!e.it?.flipV };
 }
 
 function render(now) {
@@ -951,12 +1094,20 @@ function render(now) {
   st.lastList = drawList().map((e) => ({ e, r: placeOf(e, now) }));
   st.lastList.forEach(({ e, r }) => {
     // mọi món đều sáng; món bị đè chỉ khác ở chỗ không nhặt được
-    if (!r.rot && !r.flip) ctx.drawImage(r.spr.c, r.x, r.y, r.w, r.h);
-    else { ctx.save(); ctx.translate(r.cx, r.cy); ctx.rotate(r.rot); ctx.scale(r.flip ? -1 : 1, 1); ctx.drawImage(r.spr.c, -r.w / 2, -r.h / 2, r.w, r.h); ctx.restore(); }
+    if (!r.rot && !r.flip && !r.flipV) ctx.drawImage(r.spr.c, r.x, r.y, r.w, r.h);
+    else { ctx.save(); ctx.translate(r.cx, r.cy); ctx.rotate(r.rot); ctx.scale(r.flip ? -1 : 1, r.flipV ? -1 : 1); ctx.drawImage(r.spr.c, -r.w / 2, -r.h / 2, r.w, r.h); ctx.restore(); }
   });
   if (st.edit && st.sel) { // viền nét đứt quanh món đang chọn
-    const r = st.lastList.find(({ e }) => e.it === st.sel)?.r;
-    if (r) { ctx.save(); ctx.strokeStyle = "#f0a03a"; ctx.lineWidth = 2.5 / cam.s; ctx.setLineDash([6 / cam.s, 4 / cam.s]); ctx.beginPath(); ctx.arc(r.cx, r.cy, Math.max(r.w, r.h) * 0.58, 0, 2 * PI); ctx.stroke(); ctx.restore(); }
+    const g = selRing();
+    if (g) { // khung vuông nét đứt + 4 ô góc (zoom) + núm tròn (xoay)
+      const u = 1 / cam.s, q = 7 * u;
+      ctx.save(); ctx.strokeStyle = "#f0a03a"; ctx.lineWidth = 2 * u; ctx.setLineDash([6 * u, 4 * u]); ctx.strokeRect(g.cx - g.h, g.cy - g.h, 2 * g.h, 2 * g.h);
+      ctx.setLineDash([]); ctx.fillStyle = "#fff"; ctx.lineWidth = 2.5 * u;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.fillRect(g.cx + sx * g.h - q, g.cy + sy * g.h - q, 2 * q, 2 * q); ctx.strokeRect(g.cx + sx * g.h - q, g.cy + sy * g.h - q, 2 * q, 2 * q); }
+      ctx.beginPath(); ctx.moveTo(g.cx, g.cy); ctx.lineTo(g.kx, g.ky); ctx.globalAlpha = 0.5; ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(g.kx, g.ky, 10 * u, 0, 2 * PI); ctx.fill(); ctx.lineWidth = 3 * u; ctx.stroke();
+      ctx.fillStyle = "#f0a03a"; ctx.font = `bold ${12 * u}px system-ui`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("↻", g.kx, g.ky + 0.5 * u); ctx.restore();
+    }
   }
   if (showOrder || st.edit) st.lastList.forEach(({ e, r }, n) => {
     ctx.fillStyle = e.it.blocked ? "#c2533a" : "#3f8f5c";
@@ -983,6 +1134,7 @@ function hitTest(px, py) {
     let dx = px - r.cx, dy = py - r.cy; // đưa điểm chạm về toạ độ sprite chưa xoay/lật
     if (r.rot) { const c = Math.cos(r.rot), s = Math.sin(r.rot); [dx, dy] = [dx * c + dy * s, -dx * s + dy * c]; }
     if (r.flip) dx = -dx;
+    if (r.flipV) dy = -dy;
     dx += r.w / 2; dy += r.h / 2;
     if (dx < 0 || dy < 0 || dx >= r.w || dy >= r.h) continue;
     const lx = Math.floor((dx / r.s) * dpr), ly = Math.floor((dy / r.s) * dpr);
@@ -1080,7 +1232,7 @@ function markEmpty(b, delay) {
 }
 function spawnBox(b, late) {
   if (!st.queue.length) { markEmpty(b, late ? 1000 : 0); return; }
-  const gi = st.queue.shift(), grp = GROUPS[gi], cap = st.per; // nhóm có thể xuất hiện ở nhiều thùng
+  const gi = st.queue.shift(), grp = GROUPS[gi], cap = st.caps[gi].shift(); // nhóm có thể xuất hiện ở nhiều thùng, mỗi thùng số món riêng
   const el = document.createElement("div");
   el.className = "crate" + (late ? " late" : "");
   const samples = st.items.filter((i) => i.g === gi).slice(0, 3);
@@ -1216,7 +1368,7 @@ function openSettings() {
 function openLevelPicker() {
   if (st && !st.over) st.paused = true;
   const rows = BUILD.levels.map((lv) => `<button class="lv-pick-row${CUR?.levelId === lv.id ? " cur" : ""}" data-act="pick-lv" data-id="${lv.id}">
-      <b>${esc(lv.name)}</b><span>${lv.groupsCount} thùng × ${lv.perGroup} món · ${esc(bgName(lv.bg))}${lv.layout ? " · đã sửa tay" : ""}</span></button>`).join("");
+      <b>${esc(lv.name)}</b><span>${qtyText(lv)} · ${esc(bgName(lv.bg))}${lv.layout ? " · đã sửa tay" : ""}</span></button>`).join("");
   overlay(`<button class="img-btn close" data-act="close" aria-label="Đóng"><img src="assets/ui/btn_close.png" alt=""></button>
     <h2>Chọn level</h2>
     ${rows ? `<div class="lv-pick">${rows}</div>` : `<p>Chưa có level nào. Vào Level Build, Gen map rồi Lưu.</p>`}
@@ -1275,6 +1427,18 @@ function fitView() {
   view.k = Math.min(W / ((x1 - x0) * 0.86), availH / ((y1 - y0) * 0.98));
   view.ox = W / 2 - ((x0 + x1) / 2) * view.k;
   view.oy = top + availH / 2 - ((y0 + y1) / 2) * view.k;
+  sceneX = sceneMax = 0;
+  if (BG.type === "image" && BG_IMG?.naturalWidth) {
+    const r = imgRect(), px = r.ih / BG_IMG.naturalHeight; // px layout trên 1 px ảnh
+    const ob = bgOptions().find((b) => b.id === BG.id) || {}, scr = ob.screen, sw = Math.min(SCENE.w, scr?.w ?? SCENE.w); // khung vàng = 2 viền map; hẹp hơn 1 màn hình thì zoom cho vừa
+    const sc = Math.min(H / (SCENE.h * px), W / (sw * px)); // px màn hình trên 1 px layout
+    view.k = sc * LK;
+    sceneOx = (W - r.iw * sc) / 2 - r.lx * sc; sceneMax = Math.max(0, (r.iw * sc - W) / 2);
+    view.ox = sceneOx; view.oy = (H - r.ih * sc) / 2 - r.ly * sc;
+    if (scr) { // chỉ vuốt trong khung vàng: tâm vuốt = tâm khung, biên = 2 cạnh khung
+      sceneOx += (BG_IMG.naturalWidth / 2 - scr.l - scr.w / 2) * px * sc; sceneMax = Math.max(0, (scr.w * px * sc - W) / 2); view.ox = sceneOx;
+    }
+  }
   GROUPS.forEach((g, gi) => { for (const key of g.items) for (const side of g.pair ? ["front", "back"] : [""]) {
     const f = fileOf(g, key, side);
     if (IMG[f]?.naturalWidth) sprites[f] = imageSprite(IMG[f], Math.round(view.k * sizeOf(key, gi) * dpr));
@@ -1301,19 +1465,57 @@ function loadBuild() {
   BUILD.sizes ||= {}; BUILD.zones ||= {};
   for (const c of BUILD.custom) addCustomItem(c.group, c.key, c.src);
 }
+const BG_PACK = [["bg01", "Level 1 Study room"], ["bg02", "Level 2 kitchen"], ["bg03", "Level 3 Bed Room"], ["bg04", "Level 4 Living room"], ["bg05", "Level 5 Living room"], ["bg06", "Level 6"], ["bg07", "Level 7"], ["bg08", "37_Rajasthani_Bedroom_Draft"], ["bg09", "download"], ["bg10", "image 1008"], ["bg11", "image 1009"], ["bg12", "image 1010"], ["bg13", "Nền 13"], ["bg14", "Nền 14"], ["bg15", "Nền 15"], ["bg16", "Nền 16"], ["bg17", "Nền 17"], ["bg18", "Nền 18"], ["bg19", "Nền 19"], ["bg20", "Nền 20"], ["bg21", "Nền 21"], ["bg22", "Nền 22"], ["bg23", "Nền 23"], ["bg24", "Nền 24"], ["bg25", "Nền 25"], ["bg26", "Nền 26"], ["bg27", "Nền 27"], ["bg28", "Nền 28"], ["bg29", "Nền 29"], ["bg30", "Nền 30"], ["bg31", "Nền 31"], ["bg32", "Nền 32"], ["bg33", "Nền 33"], ["bg34", "Nền 34"], ["bg35", "Nền 35"], ["bg36", "Nền 36"], ["bg37", "Nền 37"], ["bg38", "Nền 38"], ["bg39", "Nền 39"], ["bg40", "Nền 40"], ["bg41", "Nền 41"], ["bg42", "Nền 42"], ["bg43", "Nền 43"], ["bg44", "Nền 44"], ["bg45", "Nền 45"], ["bg46", "Nền 46"], ["bg47", "Nền 47"], ["bg48", "Nền 48"], ["bg49", "Nền 49"], ["bg50", "Nền 50"], ["bg51", "Nền 51"], ["bg52", "Nền 52"], ["bg53", "Nền 53"], ["bg54", "Nền 54"], ["bg55", "Nền 55"], ["bg56", "Nền 56"], ["bg57", "Nền 57"], ["bg58", "Nền 58"], ["bg59", "Nền 59"], ["bg60", "Nền 60"], ["bg61", "Nền 61"], ["bg62", "Nền 62"], ["bg63", "Nền 63"], ["bg64", "Nền 64"], ["bg65", "Nền 65"]]; // 65 nền từ Background.zip (.forge/bg_pack.json); chưa có đa giác sàn
 function bgOptions() {
   return [
     ...Object.entries(THEMES).map(([id, t]) => ({ id: "room:" + id, name: t.name, swatch: `linear-gradient(160deg, ${t.wall} 0 48%, ${t.wall2} 48% 58%, ${t.floor} 58% 82%, ${t.rug} 82%)` })),
     { id: "img:loading", name: "Gác mái (ảnh loading)", src: "assets/ui/bg_loading.jpg" },
+    // floor / holes: đa giác [x,y,...] theo px ảnh — sàn để rải đồ, trừ chân đồ nội thất
+    { id: "img:kitchen", name: "Nhà bếp", src: "assets/bg/kitchen_v3.jpg", size: [1182, 1280],
+      floor: [[0, 1156, 175, 1060, 265, 1060, 555, 905, 645, 935, 775, 960, 855, 1050, 1006, 1075, 1182, 1162, 1182, 1220, 0, 1220]],
+      holes: [[405, 975, 575, 880, 805, 980, 795, 1180, 675, 1240, 425, 1150]] },
+    { id: "img:study", name: "Góc học tập", src: "assets/bg/study_corner_v3.jpg", size: [1182, 1280],
+      floor: [[188, 1255, 508, 1060, 1112, 1255]],
+      holes: [[626, 872, 869, 872, 869, 1213, 626, 1213], [380, 964, 563, 964, 563, 1213, 380, 1213], [236, 1055, 475, 1055, 475, 1280, 236, 1280]] },
+    { id: "img:living", name: "Phòng khách", src: "assets/bg/living_room_v3.jpg", size: [1182, 1280],
+      floor: [[0, 1069, 175, 990, 555, 820, 595, 860, 875, 980, 1007, 1000, 1182, 1096, 1182, 1220, 0, 1220]],
+      holes: [[415, 960, 575, 895, 730, 960, 730, 1100, 575, 1160, 415, 1100]] },
+    { id: "img:japanese", name: "Phòng kiểu Nhật", src: "assets/bg/japanese_room_v3.jpg", size: [1182, 1280],
+      floor: [[0, 1086, 175, 990, 505, 830, 595, 840, 895, 980, 1007, 960, 1182, 1048, 1182, 1220, 0, 1220]],
+      holes: [[405, 1010, 565, 895, 740, 1000, 735, 1060, 585, 1185, 405, 1090]] },
+    // ponytail: 3 nền dưới chưa mở rộng 1182x1280 + 380px tường; đa giác sàn ước lượng bằng mắt
+    { id: "img:jliving", name: "Phòng khách Nhật", src: "assets/bg/japanese_living.jpg", size: [1214, 1295],
+      floor: [[0, 900, 300, 760, 520, 640, 1030, 710, 1214, 760, 1214, 1295, 0, 1295]],
+      holes: [[410, 780, 860, 780, 860, 980, 410, 980], [100, 600, 450, 600, 450, 880, 100, 880], [30, 760, 210, 760, 210, 930, 30, 930], [1060, 1080, 1214, 1080, 1214, 1295, 1060, 1295]] },
+    { id: "img:navykitchen", name: "Bếp xanh navy", src: "assets/bg/navy_kitchen.jpg", size: [1214, 1295],
+      floor: [[180, 1080, 350, 875, 930, 875, 1060, 1010, 1214, 1240, 1214, 1295, 0, 1295, 0, 1270]] },
+    { id: "img:bedroom", name: "Phòng ngủ", src: "assets/bg/bedroom.jpg", size: [1215, 1295],
+      floor: [[0, 780, 560, 480, 1000, 560, 1214, 780, 1214, 1295, 0, 1295]],
+      holes: [[100, 470, 780, 470, 780, 940, 100, 940], [450, 700, 830, 700, 830, 1000, 450, 1000], [670, 420, 930, 420, 930, 650, 670, 650], [1010, 150, 1214, 150, 1214, 780, 1010, 780], [0, 1010, 170, 1010, 170, 1295, 0, 1295], [960, 980, 1214, 980, 1214, 1295, 960, 1295]] },
+    ...BG_PACK.map(([n, name]) => ({ id: "img:" + n, name, src: `assets/bg/pack/${n}.jpg` })),
     ...(BUILD.customBg ? [{ id: "img:custom", name: "Ảnh đã tải lên", src: BUILD.customBg }] : []),
-  ];
+  ].map(withCrop);
+}
+// Khung đã zoom/cắt (BUILD.bgCrop[id] = {x,y,w,h} px ảnh gốc) -> nền 1182x1280; đa giác sàn đổi theo khung.
+const CROP_W = 1182, CROP_H = 1280;
+function withCrop(o) {
+  const c = BUILD.bgCrop?.[o.id]; if (!c || !o.src) return o;
+  const k = CROP_W / c.w, tf = (ps) => ps?.map((p) => p.map((v, i) => clamp((i % 2 ? v - c.y : v - c.x) * k, 0, i % 2 ? CROP_H : CROP_W))); // kẹp trong khung: sàn tràn ra ngoài làm ảnh bị thu/lệch
+  return { ...o, crop: c, screen: c.screen, size: [CROP_W, CROP_H], floor: tf(o.floor), holes: tf(o.holes) };
 }
 // Đổi background; trả về Promise xong khi ảnh nền (nếu có) đã tải.
 function applyBg(id) {
   const o = bgOptions().find((x) => x.id === id) || bgOptions()[0];
   if (!o.src) { BG = { type: "room", theme: o.id.slice(5), id: o.id }; BG_IMG = null; if (W) drawBackground(); return Promise.resolve(); }
   BG = { type: "image", id: o.id }; BG_IMG = new Image();
-  return new Promise((res) => { BG_IMG.onload = BG_IMG.onerror = () => { if (W) drawBackground(); res(); }; BG_IMG.src = o.src; });
+  const img = BG_IMG;
+  return new Promise((res) => { img.onload = img.onerror = () => {
+    if (o.crop && img.naturalWidth) { // vẽ phần đã cắt ra canvas, dùng thay ảnh gốc
+      const cv = document.createElement("canvas"); cv.width = CROP_W; cv.height = CROP_H;
+      cv.getContext("2d").drawImage(img, o.crop.x, o.crop.y, o.crop.w, o.crop.h, 0, 0, CROP_W, CROP_H);
+      cv.naturalWidth = CROP_W; cv.naturalHeight = CROP_H; if (BG_IMG === img) BG_IMG = cv;
+    }
+    if (W) drawBackground(); res(); }; img.src = o.src; });
 }
 
 function loadImageFile(file) {
@@ -1355,16 +1557,23 @@ async function processBgUpload(file) {
 
 const openGroups = new Set([0]);
 function builderSummary() {
-  const avail = [...GROUPS.keys()].filter((gi) => enabledItems(gi).length), boxes = avail.length ? BUILD.groupsCount : 0, n = boxes * BUILD.perGroup;
-  const cap = zoneCapacity(BUILD.bg, avail);
-  return `${boxes} thùng × ${BUILD.perGroup} món = ${n} món · vùng đặt đồ chứa được ~${cap} món` + (n > cap ? " ⚠ quá chật: món sẽ bị chôn sâu hơn (lộ < 40%)" : "");
+  const avail = [...GROUPS.keys()].filter((gi) => enabledItems(gi).length), A = BUILD.perMin, B = BUILD.perMax, n = fitTotal(BUILD.total, A, B);
+  const cap = zoneCapacity(BUILD.bg, avail), lo = Math.ceil(n / B), hi = Math.floor(n / A);
+  if (BUILD.qtyMode === "group") {
+    const rows = groupQty(BUILD), sum = rows.reduce((s, [, k]) => s + fitTotal(k, A, B), 0), boxes = rows.reduce((s, [, k]) => { const t = fitTotal(k, A, B); return s + Math.ceil(t / B); }, 0);
+    const pct = GROUPS.reduce((s, g, gi) => s + (enabledItems(gi).length ? BUILD.byGroup?.[g.name] || 0 : 0), 0);
+    const list = rows.map(([gi, k]) => `${esc(GROUPS[gi].name)} ${fitTotal(k, A, B)}` + (fitTotal(k, A, B) !== k ? ` (⚙ ${k}→${fitTotal(k, A, B)})` : "")).join(", ");
+    return `Tổng % = ${pct}% · <b>${sum} món</b> · ${rows.length} nhóm · ít nhất ${boxes} thùng` + (list ? `<br>${list}` : "") + (sum !== BUILD.total ? `<br>⚙ Tổng tự chỉnh ${BUILD.total} → ${sum} để mỗi nhóm chia đủ ${A}–${B} món/thùng` : "") + ` · vùng đặt đồ chứa được ~${cap} món` + (sum > cap ? " ⚠ quá chật" : "");
+  }
+  return (n !== BUILD.total ? `⚙ Tự chỉnh tổng ${BUILD.total} → <b>${n} món</b> để chia đủ ${A}–${B} món/thùng. ` : `${n} món. `)
+    + `${lo === hi ? lo : lo + "–" + hi} thùng · vùng đặt đồ chứa được ~${cap} món` + (n > cap ? " ⚠ quá chật: món sẽ bị chôn sâu hơn (lộ < 40%)" : "");
 }
 
+let bgEdit = false, confirmBgDel = null;
 function builderHtml() {
+  BUILD.hiddenBg ||= {}; const hiddenN = Object.keys(BUILD.hiddenBg).length;
   const avail = [...GROUPS.keys()].filter((gi) => enabledItems(gi).length).length;
-  const maxPer = 40; // không giới hạn theo số mẫu: hết mẫu thì lặp lại
-  BUILD.groupsCount = clamp(BUILD.groupsCount, 1, 999); // không giới hạn theo số nhóm: thiếu nhóm thì lặp nhóm
-  BUILD.perGroup = clamp(BUILD.perGroup, 1, 999);
+  BUILD.total = clamp(BUILD.total ?? 20, 1, 999); BUILD.perMin = clamp(BUILD.perMin ?? 4, 1, 99); BUILD.perMax = clamp(BUILD.perMax ?? 6, BUILD.perMin, 99);
   const groups = GROUPS.map((g, gi) => {
     const on = enabledItems(gi).length;
     return `<details class="grp" data-gi="${gi}" ${openGroups.has(gi) ? "open" : ""}>
@@ -1372,9 +1581,16 @@ function builderHtml() {
       <div class="thumbs">${g.items.map((k) => `<button class="thumb${BUILD.disabled[k] ? " off" : ""}" data-act="item" data-key="${esc(k)}" aria-pressed="${!BUILD.disabled[k]}" title="${esc(k)}"><img src="${iconOf(g, k)}" alt="${esc(k)}"></button>`).join("")}</div>
     </details>`;
   }).join("");
-  return `<div class="b-head"><h2>Level Build</h2><button class="img-btn b-close" data-act="b-close" aria-label="Đóng"><img src="assets/ui/btn_close.png" alt=""></button></div>
-  <section><h3>1. Asset</h3><p class="muted">Bật/tắt cả nhóm bằng ô tích, hoặc chạm từng món để bỏ khỏi map. Có thể thêm ảnh PNG/JPG của bạn; nền trắng sẽ được tách tự động.</p>
+  const head = `<div class="b-head"><h2>${slot ? `<button class="btn ghost small" data-act="slot-back">← 50 level</button> Level ${slot}` : "Level Build"}</h2><button class="img-btn b-close" data-act="b-close" aria-label="Đóng"><img src="assets/ui/btn_close.png" alt=""></button></div>`;
+  if (!slot) {
+    const other = BUILD.levels.filter((l) => !slotOf(l.name));
+    return head + `<section><h3>50 level</h3><p class="muted">Chạm một level để sửa và lưu. Ô đậm là level đã lưu.</p>
+      <div class="slots">${Array.from({ length: SLOTS }, (_, i) => { const lv = slotLevel(i + 1); return `<button class="slot${lv ? " done" : ""}" data-act="slot" data-n="${i + 1}" title="${lv ? `${qtyText(lv)} · ${esc(bgName(lv.bg))}` : "Chưa có"}">${i + 1}</button>`; }).join("")}</div></section>
+    ${other.length ? `<section><h3>Level khác (${other.length})</h3>${other.map((lv) => levelRow(lv)).join("")}</section>` : ""}`;
+  }
+  return head + `<section><h3>1. Asset</h3><p class="muted">Bật/tắt cả nhóm bằng ô tích, hoặc chạm từng món để bỏ khỏi map. Có thể thêm ảnh PNG/JPG của bạn; nền trắng sẽ được tách tự động.</p>
     <button class="btn small" data-act="sizer">📏 Chỉnh kích cỡ item (${Object.keys(BUILD.sizes).length} món đã chỉnh)</button>
+    <div class="lv-act"><button class="btn small ghost" data-act="all-on">✅ Chọn tất cả</button><button class="btn small ghost" data-act="all-off">⬜ Tắt tất cả</button></div>
     ${groups}
     <div class="upload-row">
       <select id="b-target" aria-label="Thêm vào nhóm">${GROUPS.map((g, gi) => `<option value="${gi}">${esc(g.name)}</option>`).join("")}<option value="new" selected>+ Nhóm mới…</option></select>
@@ -1384,34 +1600,36 @@ function builderHtml() {
     <p class="muted" id="b-upmsg"></p>
   </section>
   <section><h3>2. Số lượng</h3>
-    <label class="range">Số đầu mục (thùng cần xếp) <input type="number" class="num" id="n-groups" min="1" value="${BUILD.groupsCount}" aria-label="Nhập số đầu mục"><input type="range" id="b-groups" min="1" max="30" value="${BUILD.groupsCount}"></label>
-    <label class="range">Số món mỗi đầu mục <input type="number" class="num" id="n-per" min="1" value="${BUILD.perGroup}" aria-label="Nhập số món mỗi đầu mục"><input type="range" id="b-per" min="1" max="${maxPer}" value="${BUILD.perGroup}"></label>
-    <label class="range">Mức dồn cụm (0 = rải đều, 100 = dồn đống) <output id="o-clump">${BUILD.clump ?? 30}</output><input type="range" id="b-clump" min="0" max="100" step="5" value="${BUILD.clump ?? 30}"></label>
+    <div class="lv-act"><button class="btn small${BUILD.qtyMode === "group" ? " ghost" : ""}" data-act="qmode" data-m="total">Ngẫu nhiên theo tổng</button><button class="btn small${BUILD.qtyMode === "group" ? "" : " ghost"}" data-act="qmode" data-m="group">Theo từng nhóm</button></div>
+    <label class="range">1. Số lượng item tổng <input type="number" class="num" id="n-total" min="1" value="${BUILD.total}" aria-label="Nhập tổng số món"><input type="range" id="b-total" min="1" max="200" value="${BUILD.total}"></label>
+    ${BUILD.qtyMode === "group" ? `<p class="muted">Tỉ lệ % mỗi nhóm trên tổng (0 = không dùng). Tổng % khác 100 thì tự chia theo tỉ lệ.</p><div class="gq">${GROUPS.map((g, gi) => enabledItems(gi).length ? `<label class="gq-row"><span>${esc(g.name)} <b class="gq-n" data-gn="${gi}">(${gqCount(gi)})</b></span><span class="pct"><input type="number" class="num" min="0" max="100" data-gq="${esc(g.name)}" value="${BUILD.byGroup?.[g.name] || 0}" aria-label="Phần trăm nhóm ${esc(g.name)}">%</span></label>` : "").join("") || `<p class="muted">Chưa bật nhóm nào ở mục 1.</p>`}</div>` : ""}
+    <div class="range">2. Số món mỗi đầu mục (A–B) <span class="ab"><input type="number" class="num" id="n-pmin" min="1" value="${BUILD.perMin}" aria-label="Ít nhất (A)"> – <input type="number" class="num" id="n-pmax" min="1" value="${BUILD.perMax}" aria-label="Nhiều nhất (B)"></span></div>
+    <label class="range">3. Mức dồn cụm (0 = rải đều, 100 = dồn đống) <output id="o-clump">${BUILD.clump ?? 30}</output><input type="range" id="b-clump" min="0" max="100" step="5" value="${BUILD.clump ?? 30}"></label>
     <p class="muted" id="b-sum">${builderSummary()}</p>
   </section>
   <section><h3>3. Background</h3>
-    <div class="bgs">${bgOptions().map((o) => `<button class="bgopt${BUILD.bg === o.id ? " sel" : ""}" data-act="bg" data-id="${o.id}" aria-pressed="${BUILD.bg === o.id}"><span class="sw" style="background:${o.src ? `url('${o.src}') center / cover` : o.swatch}"></span>${esc(o.name)}</button>`).join("")}
+    <button class="btn ghost small" data-act="bg-editmode">${bgEdit ? "✓ Xong" : "✏️ Chỉnh sửa nền"}</button>${hiddenN ? ` <button class="btn ghost small" data-act="bg-restore">Khôi phục ${hiddenN} nền đã xoá</button>` : ""}
+    <div class="bgs">${bgOptions().filter((o) => !BUILD.hiddenBg[o.id]).map((o) => `<div class="bgwrap"><button class="bgopt${BUILD.bg === o.id ? " sel" : ""}" data-act="bg" data-id="${o.id}" aria-pressed="${BUILD.bg === o.id}"><span class="sw" style="background:${o.src ? `url('${o.src}') center / cover` : o.swatch}"></span>${esc(o.name)}</button>${bgEdit ? `<button class="bg-del" data-act="bg-del" data-id="${o.id}" aria-label="Xoá nền ${esc(o.name)}">${confirmBgDel === o.id ? "Xoá?" : "🗑"}</button>` : ""}</div>`).join("")}
       <label class="bgopt"><span class="sw plus">＋</span>Tải ảnh nền…<input type="file" id="b-bgfile" accept="image/png,image/jpeg,image/webp" hidden></label></div>
+    <button class="btn small" data-act="crop">🔍 Zoom & cắt nền này</button>${BUILD.bgCrop?.[BUILD.bg] ? ` <span class="muted">(đã cắt)</span>` : ""}
     <button class="btn small" data-act="paint">🖌 Tô vùng đặt đồ cho nền này</button>
-    <p class="muted">${BUILD.zones[BUILD.bg] ? "Nền này đã có vùng tô riêng." : "Nền này đang dùng vùng mặc định."} Mỗi màu quy định nhóm đồ nào được đặt lên.</p>
+    <p class="muted">${slot && BUILD.zones[`Level ${slot}|${BUILD.bg}`] ? `Level ${slot} đã có vùng tô riêng trên nền này.` : BUILD.zones[BUILD.bg] ? "Nền này có vùng tô chung (level chưa tô riêng)." : "Nền này đang dùng vùng mặc định."} Tô ở đây chỉ áp dụng cho ${slot ? "Level " + slot : "nền này"}. Mỗi màu quy định nhóm đồ nào được đặt lên.</p>
   </section>
-  <section><h3>4. Tạo level</h3>
-    <label class="field">Tên level <input id="b-name" value="${esc(BUILD.draftName || editingLevel()?.name || nextLevelName())}" maxlength="30"></label>
-    ${editingLevel()
-      ? `<p class="muted">Đang sửa <b>${esc(editingLevel().name)}</b>: chỉnh mục 1–3, bấm Gen map, ưng thì bấm Lưu để ghi đè.</p><button class="btn ghost small" data-act="cancel-edit">Huỷ sửa</button>`
-      : `<p class="muted">Bấm Gen map để chơi thử. Chưa ưng thì Gen lại, ưng thì Lưu. Trùng tên với level có sẵn sẽ ghi đè level đó.</p>`}
-    <button class="btn" data-act="generate">Gen map</button>
-  </section>
-  <section><h3>5. Level (${BUILD.levels.length})</h3>
-    ${BUILD.levels.length ? BUILD.levels.map((lv) => levelRow(lv)).join("") : `<p class="muted">Chưa có level nào. Đặt tên ở mục 4, Gen map rồi Lưu.</p>`}
+  <section><h3>4. Lưu Level ${slot}</h3>
+    <p class="muted">${slotLevel(slot) ? "Level đã lưu. Đổi cấu hình rồi Lưu để ghi đè; Gen map để chơi thử, sửa vị trí rồi lưu trên map." : "Level chưa có. Chỉnh mục 1–3 rồi Lưu."}</p>
+    <div class="lv-act"><button class="btn" data-act="slot-save">💾 Lưu Level ${slot}</button><button class="btn ghost" data-act="generate">Gen map (chơi thử)</button>${slotLevel(slot) ? `<button class="btn ghost" data-act="slot-play">Chơi</button>` : ""}</div>
   </section>`;
 }
+const SLOTS = 50;
+let slot = null; // level đang mở trong tab sửa (1..50), null = danh sách
+const slotOf = (name) => { const m = /^Level (\d+)$/.exec(name || ""); return m && +m[1] >= 1 && +m[1] <= SLOTS ? +m[1] : 0; };
+const slotLevel = (n) => BUILD.levels.find((l) => slotOf(l.name) === n);
 const bgName = (id) => bgOptions().find((o) => o.id === id)?.name || "Phòng học";
 let renamingId = null, confirmDelId = null;
 function levelRow(lv) {
   const main = renamingId === lv.id
     ? `<input class="lv-name" id="r-${lv.id}" value="${esc(lv.name)}" maxlength="30" aria-label="Tên mới">`
-    : `<b>${esc(lv.name)}</b><span class="muted">${lv.groupsCount} thùng × ${lv.perGroup} món · ${esc(bgName(lv.bg))}</span>`;
+    : `<b>${esc(lv.name)}</b><span class="muted">${qtyText(lv)} · ${esc(bgName(lv.bg))}</span>`;
   const acts = renamingId === lv.id
     ? `<button class="btn small" data-act="lv-rename-ok">Lưu tên</button><button class="btn ghost small" data-act="lv-rename-cancel">Huỷ</button>`
     : `<button class="btn small" data-act="lv-play">Chơi</button><button class="btn ghost small" data-act="lv-edit">Sửa</button><button class="btn ghost small" data-act="lv-rename">Đổi tên</button><button class="btn ghost small lv-del" data-act="lv-del">${confirmDelId === lv.id ? "Chắc chắn xoá?" : "Xoá"}</button>`;
@@ -1422,9 +1640,11 @@ function levelRow(lv) {
 const editingLevel = () => BUILD.levels.find((l) => l.id === BUILD.editingId);
 const nextLevelName = () => { let n = 1; while (BUILD.levels.some((l) => l.name === "Level " + n)) n++; return "Level " + n; };
 const nextLevel = () => { const i = BUILD.levels.findIndex((l) => l.id === CUR?.levelId); return i >= 0 ? BUILD.levels[i + 1] : null; };
-const snapshot = () => ({ disabled: { ...BUILD.disabled }, groupsCount: BUILD.groupsCount, perGroup: BUILD.perGroup, bg: BUILD.bg, clump: BUILD.clump ?? 30 });
+// level cũ (thùng × món) đổi sang tổng + khoảng A–B tương đương
+const qtyOf = (lv) => lv.total != null ? { total: lv.total, perMin: lv.perMin, perMax: lv.perMax, qtyMode: lv.qtyMode || "total", byGroup: { ...lv.byGroup } } : { total: lv.groupsCount * lv.perGroup, perMin: lv.perGroup, perMax: lv.perGroup, qtyMode: "total", byGroup: {} };
+const snapshot = () => ({ disabled: { ...BUILD.disabled }, total: BUILD.total, perMin: BUILD.perMin, perMax: BUILD.perMax, qtyMode: BUILD.qtyMode || "total", byGroup: { ...BUILD.byGroup }, bg: BUILD.bg, clump: BUILD.clump ?? 30 });
 async function playMap(cfg) {
-  CUR = cfg; playCustom = true;
+  CUR = cfg; playCustom = true; ZLEVEL = cfg.name || null;
   await applyBg(cfg.bg);
   document.querySelector(".builder")?.remove();
   fitView(); start();
@@ -1436,7 +1656,7 @@ function genPreview() {
 const regen = () => playMap({ ...CUR, seed: randomSeed(), layout: null, layoutDirty: true });
 function saveCurrent() {
   const lv = BUILD.levels.find((l) => l.id === CUR.editingId) || BUILD.levels.find((l) => l.name.toLowerCase() === CUR.name.toLowerCase());
-  const data = { name: CUR.name, seed: CUR.seed, disabled: CUR.disabled, groupsCount: CUR.groupsCount, perGroup: CUR.perGroup, bg: CUR.bg, clump: CUR.clump ?? 30, layout: CUR.layout || null };
+  const data = { name: CUR.name, seed: CUR.seed, disabled: CUR.disabled, total: CUR.total, perMin: CUR.perMin, perMax: CUR.perMax, qtyMode: CUR.qtyMode, byGroup: CUR.byGroup, groupsCount: CUR.groupsCount, perGroup: CUR.perGroup, bg: CUR.bg, clump: CUR.clump ?? 30, layout: CUR.layout || null };
   const saved = lv ? Object.assign(lv, data) : (BUILD.levels.push({ id: "lv" + Date.now().toString(36), ...data }), BUILD.levels[BUILD.levels.length - 1]);
   CUR = { ...CUR, levelId: saved.id, editingId: saved.id, layoutDirty: false };
   BUILD.editingId = null; BUILD.draftName = ""; saveBuild();
@@ -1471,13 +1691,43 @@ function openBuilder() {
     const act = el.dataset.act;
     if (act === "item") { const k = el.dataset.key; BUILD.disabled[k] = !BUILD.disabled[k]; if (!BUILD.disabled[k]) delete BUILD.disabled[k]; saveBuild(); rerender(); }
     if (act === "bg") { BUILD.bg = el.dataset.id; saveBuild(); rerender(); }
+    if (act === "bg-editmode") { bgEdit = !bgEdit; confirmBgDel = null; rerender(); }
+    if (act === "bg-restore") { BUILD.hiddenBg = {}; saveBuild(); rerender(); }
+    if (act === "bg-del") {
+      const bid = el.dataset.id; if (confirmBgDel !== bid) { confirmBgDel = bid; rerender(); return; } // bấm lần 2 mới xoá
+      const left = bgOptions().filter((o) => o.id !== bid && !BUILD.hiddenBg[o.id]);
+      if (!left.length) { toast("Phải giữ lại ít nhất 1 nền"); return; }
+      if (bid === "img:custom") BUILD.customBg = null; else BUILD.hiddenBg[bid] = true; // nền gốc chỉ ẩn để level cũ vẫn chơi được
+      if (BUILD.bg === bid) BUILD.bg = left[0].id;
+      confirmBgDel = null; saveBuild(); rerender(); toast("Đã xoá nền");
+    }
     if (act === "b-close") { panel.remove(); if (st && !st.over) st.paused = false; }
     if (act === "sizer") openSizer(rerender);
+    if (act === "qmode") { BUILD.qtyMode = el.dataset.m; BUILD.byGroup ||= {}; saveBuild(); rerender(); }
+    if (act === "all-on") { BUILD.disabled = {}; saveBuild(); rerender(); }
+    if (act === "all-off") { BUILD.disabled = Object.fromEntries(GROUPS.flatMap((g) => g.items).map((k) => [k, true])); saveBuild(); rerender(); }
     if (act === "paint") openPainter(BUILD.bg, rerender);
+    if (act === "crop") openCropper(BUILD.bg, rerender);
     if (act === "generate") {
-      BUILD.draftName = panel.querySelector("#b-name").value.trim(); saveBuild();
+      BUILD.draftName = panel.querySelector("#b-name")?.value.trim() ?? BUILD.draftName; saveBuild();
       if (![...GROUPS.keys()].some((gi) => enabledItems(gi).length)) { toast("Hãy bật ít nhất một món ở mục 1"); return; }
       genPreview();
+    }
+    if (act === "slot") {
+      slot = +el.dataset.n; const lv = slotLevel(slot);
+      if (lv) Object.assign(BUILD, { disabled: { ...lv.disabled }, ...qtyOf(lv), bg: lv.bg, clump: lv.clump ?? 30 });
+      Object.assign(BUILD, { editingId: lv?.id ?? null, draftName: "Level " + slot }); saveBuild(); rerender(); panel.scrollTop = 0;
+    }
+    if (act === "slot-back") { slot = null; BUILD.editingId = null; BUILD.draftName = ""; saveBuild(); rerender(); }
+    if (act === "slot-play") playLevel(slotLevel(slot).id);
+    if (act === "slot-save") {
+      if (![...GROUPS.keys()].some((gi) => enabledItems(gi).length)) { toast("Hãy bật ít nhất một món ở mục 1"); return; }
+      const lv = slotLevel(slot), cfg = snapshot();
+      const same = lv && JSON.stringify(cfg) === JSON.stringify({ disabled: lv.disabled, ...qtyOf(lv), bg: lv.bg, clump: lv.clump ?? 30 });
+      const data = { ...cfg, name: "Level " + slot, seed: same ? lv.seed : randomSeed(), layout: same ? lv.layout : null }; // đổi cấu hình thì map cũ không còn đúng
+      if (lv) Object.assign(lv, data); else { BUILD.levels.push({ id: "lv" + Date.now().toString(36), ...data }); BUILD.editingId = BUILD.levels.at(-1).id; }
+      BUILD.levels.sort((x, y) => (slotOf(x.name) || 999) - (slotOf(y.name) || 999));
+      saveBuild(); rerender(); toast(`Đã lưu Level ${slot}`);
     }
     if (act === "cancel-edit") { BUILD.editingId = null; BUILD.draftName = ""; saveBuild(); rerender(); }
     const id = el.closest(".lv")?.dataset.id, lv = BUILD.levels.find((l) => l.id === id);
@@ -1485,7 +1735,7 @@ function openBuilder() {
     if (act !== "lv-del") confirmDelId = null;
     if (act === "lv-play") playLevel(id);
     if (act === "lv-edit") {
-      Object.assign(BUILD, { disabled: { ...lv.disabled }, groupsCount: lv.groupsCount, perGroup: lv.perGroup, bg: lv.bg, clump: lv.clump ?? 30, editingId: lv.id, draftName: lv.name });
+      Object.assign(BUILD, { disabled: { ...lv.disabled }, ...qtyOf(lv), bg: lv.bg, clump: lv.clump ?? 30, editingId: lv.id, draftName: lv.name });
       saveBuild(); rerender(); panel.scrollTop = 0; toast(`Đang sửa "${lv.name}": chỉnh rồi Gen map và Lưu`, 2200);
     }
     if (act === "lv-rename") { renamingId = id; rerender(); panel.querySelector(`#r-${id}`)?.focus(); }
@@ -1527,7 +1777,7 @@ function openBuilder() {
       panel.querySelector("#b-upmsg").textContent = `Đã thêm ${ok} ảnh vào "${name}".` + (errors.length ? " Lỗi: " + errors.join("; ") : "");
     }
     if (t.id === "b-bgfile" && t.files[0]) {
-      try { BUILD.customBg = await processBgUpload(t.files[0]); BUILD.bg = "img:custom"; delete BUILD.zones["img:custom"]; /* ảnh mới: bỏ vùng tô của ảnh cũ */ saveBuild(); rerender(); }
+      try { BUILD.customBg = await processBgUpload(t.files[0]); BUILD.bg = "img:custom"; dropZones("img:custom"); /* ảnh mới: bỏ vùng tô của ảnh cũ */ saveBuild(); rerender(); }
       catch (err) { toast(err.message); }
     }
   });
@@ -1535,10 +1785,12 @@ function openBuilder() {
     const t = e.target;
     // thanh kéo cho nhanh (tới 30 thùng / 40 món), ô số gõ được bao nhiêu cũng được
     const v = Math.max(1, Math.min(999, Math.round(+t.value) || 1));
-    if (t.id === "b-groups" || t.id === "n-groups") { BUILD.groupsCount = v; panel.querySelector(t.id[0] === "b" ? "#n-groups" : "#b-groups").value = v; }
-    if (t.id === "b-per" || t.id === "n-per") { BUILD.perGroup = v; panel.querySelector(t.id[0] === "b" ? "#n-per" : "#b-per").value = v; }
+    if (t.id === "b-total" || t.id === "n-total") { BUILD.total = v; panel.querySelector(t.id[0] === "b" ? "#n-total" : "#b-total").value = v; }
+    if (t.id === "n-pmin") { BUILD.perMin = Math.min(v, 99); if (BUILD.perMax < BUILD.perMin) panel.querySelector("#n-pmax").value = BUILD.perMax = BUILD.perMin; }
+    if (t.id === "n-pmax") { BUILD.perMax = Math.min(v, 99); if (BUILD.perMax < BUILD.perMin) panel.querySelector("#n-pmin").value = BUILD.perMin = BUILD.perMax; }
     if (t.id === "b-clump") { BUILD.clump = +t.value; panel.querySelector("#o-clump").textContent = t.value; saveBuild(); return; }
-    if (/^[bn]-(groups|per)$/.test(t.id)) { panel.querySelector("#b-sum").textContent = builderSummary(); saveBuild(); }
+    if (t.dataset.gq) { BUILD.byGroup ||= {}; BUILD.byGroup[t.dataset.gq] = Math.max(0, Math.min(100, +t.value || 0)); }
+    if (/^[bn]-(total|pmin|pmax)$/.test(t.id) || t.dataset.gq) { panel.querySelectorAll("[data-gn]").forEach((b) => (b.textContent = `(${gqCount(+b.dataset.gn)})`)); panel.querySelector("#b-sum").innerHTML = builderSummary(); saveBuild(); }
   });
   document.body.append(panel);
 }
@@ -1548,9 +1800,81 @@ function openBuilder() {
 // Công cụ: Tô (thêm màu đang chọn), Tẩy màu này (chỉ bỏ màu đang chọn), Tẩy hết màu (xoá sạch ô).
 // Ô nhiều màu hiện sọc chéo xen kẽ; "Chỉ hiện màu này" để soi từng lớp. Ctrl+Z / Ctrl+Y (hoặc ↶ ↷) hoàn tác 50 bước.
 // Lưu vào BUILD.zones[bgId] (RLE, fmt "mask"). Đóng thì trả background đang chơi về như cũ.
+// Zoom/kéo ảnh nền trong khung 1182x1280 (vạch đứt = 1 màn hình, dải mờ trên = chỗ UI), Lưu để giữ đúng khung đó.
+function openCropper(bgId, onClose) {
+  const o = bgOptions().find((x) => x.id === bgId);
+  if (!o?.src) { toast("Nền vẽ sẵn không zoom được, hãy chọn nền ảnh"); return; }
+  const img = new Image();
+  const el = document.createElement("div"); el.className = "cropper"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Zoom nền");
+  el.innerHTML = `<canvas></canvas><div class="cr-bar"><span class="cr-hint">Lăn chuột / chụm 2 ngón để zoom, kéo ảnh để di chuyển. Khung vàng = 2 viền ngoài của map (chỉ vuốt trong khung): kéo 2 cạnh để đổi, kéo nút "⇔ kéo" để dời. Dải mờ trên = chỗ UI.</span>
+    <button class="btn small ghost" data-act="cr-cancel">Huỷ</button><button class="btn small ghost" data-act="cr-reset">Ảnh gốc</button><button class="btn small" data-act="cr-save">💾 Lưu khung này</button></div>`;
+  document.body.appendChild(el);
+  const cv = el.querySelector("canvas"), g = cv.getContext("2d");
+  let F, s = 1, ox = 0, oy = 0, minS = 1, ymode = null; const pts = new Map();
+  const Y = { ...(BUILD.bgCrop?.[bgId]?.screen || { l: 0, w: CROP_W }) }; // khung vàng = 2 viền ngoài của map (px khung)
+  const yx = () => F.x + Y.l * F.w / CROP_W, yw = () => Y.w * F.w / CROP_W;
+  const layout = () => {
+    const dpr = devicePixelRatio || 1, bw = innerWidth, bh = innerHeight - el.querySelector(".cr-bar").offsetHeight;
+    cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + "px"; cv.style.height = bh + "px"; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const fs = Math.min(bw * 0.94 / CROP_W, bh * 0.94 / CROP_H); F = { w: CROP_W * fs, h: CROP_H * fs }; F.x = (bw - F.w) / 2; F.y = (bh - F.h) / 2;
+  };
+  const clampV = () => { s = Math.max(s, minS); ox = clamp(ox, F.x + F.w - img.naturalWidth * s, F.x); oy = clamp(oy, F.y + F.h - img.naturalHeight * s, F.y); };
+  const fromCrop = (c) => { minS = Math.max(F.w / img.naturalWidth, F.h / img.naturalHeight);
+    if (c) { s = F.w / c.w; ox = F.x - c.x * s; oy = F.y - c.y * s; } else { s = minS; ox = F.x + (F.w - img.naturalWidth * s) / 2; oy = F.y + F.h - img.naturalHeight * s; } clampV(); };
+  const draw = () => {
+    g.fillStyle = "#222"; g.fillRect(0, 0, innerWidth, innerHeight); g.drawImage(img, ox, oy, img.naturalWidth * s, img.naturalHeight * s);
+    g.fillStyle = "rgba(0,0,0,.6)"; g.beginPath(); g.rect(0, 0, innerWidth, innerHeight); g.rect(F.x, F.y, F.w, F.h); g.fill("evenodd");
+    g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(F.x, F.y, F.w, F.h * 380 / CROP_H);
+    g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(F.x, F.y, F.w, F.h);
+    g.setLineDash([6, 6]); g.strokeStyle = "rgba(255,200,80,.95)"; g.lineWidth = 2.5; g.strokeRect(yx(), F.y, yw(), F.h); g.setLineDash([]);
+    g.fillStyle = "#ffc850"; for (const ex of [yx(), yx() + yw()]) { g.beginPath(); g.roundRect(ex - 7, F.y + F.h / 2 - 26, 14, 52, 7); g.fill(); } // tay kéo cạnh
+    g.beginPath(); g.roundRect(yx() + yw() / 2 - 34, F.y + 6, 68, 22, 11); g.fill(); g.fillStyle = "#5a3d10"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText("⇔ kéo", yx() + yw() / 2, F.y + 21);
+  };
+  const cropNow = () => ({ x: Math.round((F.x - ox) / s), y: Math.round((F.y - oy) / s), w: Math.round(F.w / s), h: Math.round(F.h / s) });
+  const zoomAt = (px, py, f) => { const ns = Math.max(minS, Math.min(s * f, minS * 8)); ox = px - (px - ox) * ns / s; oy = py - (py - oy) * ns / s; s = ns; clampV(); draw(); };
+  const onRs = () => { const c = cropNow(); layout(); fromCrop(c); draw(); };
+  img.onload = () => { layout(); fromCrop(BUILD.bgCrop?.[bgId]); draw(); addEventListener("resize", onRs); };
+  img.src = o.src;
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  cv.addEventListener("pointerdown", (e) => {
+    try { cv.setPointerCapture(e.pointerId); } catch {} pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    ymode = pts.size > 1 || !F || y < F.y || y > F.y + F.h ? null
+      : Math.abs(x - yx()) < 16 ? "L" : Math.abs(x - yx() - yw()) < 16 ? "R" : x > yx() && x < yx() + yw() && y < F.y + 34 ? "M" : null;
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const p = pts.get(e.pointerId); if (!p || !F) return;
+    if (pts.size === 1 && ymode) { // chỉnh khung vàng: cạnh trái/phải hoặc kéo cả khung
+      const d = (e.clientX - p.x) * CROP_W / F.w, MIN = 200;
+      if (ymode === "M") Y.l = clamp(Y.l + d, 0, CROP_W - Y.w);
+      if (ymode === "L") { const r = Y.l + Y.w; Y.l = clamp(Y.l + d, 0, r - MIN); Y.w = r - Y.l; }
+      if (ymode === "R") Y.w = clamp(Y.w + d, MIN, CROP_W - Y.l);
+      draw();
+    } else if (pts.size === 1) { ox += e.clientX - p.x; oy += e.clientY - p.y; clampV(); draw(); }
+    else { const [a, b] = [...pts.values()], d0 = Math.hypot(a.x - b.x, a.y - b.y); p.x = e.clientX; p.y = e.clientY;
+      const [a2, b2] = [...pts.values()], r = cv.getBoundingClientRect(); zoomAt((a2.x + b2.x) / 2 - r.left, (a2.y + b2.y) / 2 - r.top, Math.hypot(a2.x - b2.x, a2.y - b2.y) / (d0 || 1)); }
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  const up = (e) => pts.delete(e.pointerId); cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  const close = () => { removeEventListener("resize", onRs); el.remove(); onClose?.(); };
+  el.querySelector(".cr-bar").addEventListener("click", (e) => {
+    const act = e.target.closest("[data-act]")?.dataset.act;
+    if (act === "cr-cancel") close();
+    if (act === "cr-reset") { BUILD.bgCrop ||= {}; delete BUILD.bgCrop[bgId]; dropZones(bgId); saveBuild(); if (BG.id === bgId) applyBg(bgId).then(fitView); toast("Đã về ảnh gốc"); close(); }
+    if (act === "cr-save" && F) { BUILD.bgCrop ||= {}; BUILD.bgCrop[bgId] = { ...cropNow(), screen: { l: Math.round(Y.l), w: Math.round(Y.w) } }; dropZones(bgId); saveBuild(); // vùng tô cũ không khớp khung mới
+      if (BG.id === bgId) applyBg(bgId).then(fitView); toast("Đã lưu khung nền"); close(); }
+  });
+}
 async function openPainter(bgId, onClose) {
-  const prev = { BG, BG_IMG };
-  await applyBg(bgId);
+  const prev = { BG, BG_IMG, ZLEVEL }, lvName = slot ? "Level " + slot : null; // mở từ tab sửa level: tô riêng cho level đó
+  ZLEVEL = lvName;
+  const GS = GROUPS.filter((g, gi) => enabledItems(gi).length); // chỉ các nhóm level đang chọn
+  await applyBg(bgId); fitView(); // khung nhìn theo nền đang tô, không giữ zoom của nền trước
+  if (BG.type === "image" && BG_IMG?.naturalWidth) { // thu nhỏ cho thấy cả ảnh (cả 2 bên vuốt) để tô hết sàn
+    const r = imgRect(), top = 130, sc = Math.min(W / r.iw, (H - top) / r.ih);
+    view.k = sc * LK; view.ox = (W - r.iw * sc) / 2 - r.lx * sc; view.oy = top + (H - top - r.ih * sc) / 2 - r.ly * sc;
+  }
+  drawBackground();
   const z0 = zoneOf(bgId), Z = { colors: JSON.parse(JSON.stringify(z0.colors)), cells: z0.cells.slice() };
   let cur = 1, mode = "paint", solo = false, brush = 3, hover = null, last = null;
   const undo = [], redo = [];
@@ -1597,7 +1921,7 @@ async function openPainter(bgId, onClose) {
   };
   const nameText = () => {
     const col = Z.colors[cur - 1], label = { paint: "Tô", erase: "Tẩy màu này", eraseAll: "Tẩy hết màu" }[mode];
-    q("#pt-name").textContent = `${col.name} · ${GROUPS.length - GROUPS.filter((gr) => col.deny.includes(gr.name)).length}/${GROUPS.length} nhóm · ${label}`;
+    q("#pt-name").textContent = `${lvName ? lvName + " · " : ""}${col.name} · ${GS.length - GS.filter((gr) => col.deny.includes(gr.name)).length}/${GS.length} nhóm · ${label}`;
   };
   const ui = () => {
     el.querySelectorAll("[data-act=col]").forEach((b) => b.classList.toggle("sel", +b.dataset.c === cur));
@@ -1608,7 +1932,7 @@ async function openPainter(bgId, onClose) {
     nameText();
     const col = Z.colors[cur - 1], box = q("#pt-groups");
     if (!box.hidden) box.innerHTML = `<label class="field">Tên màu <input type="text" id="pt-cname" value="${esc(col.name)}" maxlength="20"></label>
-      <div class="pt-row">${GROUPS.map((gr) => `<label class="chk"><input type="checkbox" data-grp="${esc(gr.name)}" ${col.deny.includes(gr.name) ? "" : "checked"}> ${esc(gr.name)}</label>`).join("")}</div>`;
+      <div class="pt-row">${GS.length ? "" : `<span class="muted">Level chưa chọn nhóm nào ở mục 1.</span>`}${GS.map((gr) => `<label class="chk"><input type="checkbox" data-grp="${esc(gr.name)}" ${col.deny.includes(gr.name) ? "" : "checked"}> ${esc(gr.name)}</label>`).join("")}</div>`;
   };
   const refresh = () => { paintGrid(); ui(); draw(); };
   const stamp = (sx, sy) => { // hình tròn bán kính `brush` ô quanh điểm chạm
@@ -1638,7 +1962,7 @@ async function openPainter(bgId, onClose) {
     else if ((e.ctrlKey || e.metaKey) && (k === "y" || (k === "z" && e.shiftKey))) { e.preventDefault(); doRedo(); }
   };
   addEventListener("keydown", onKey);
-  const close = () => { removeEventListener("keydown", onKey); el.remove(); BG = prev.BG; BG_IMG = prev.BG_IMG; drawBackground(); onClose?.(); };
+  const close = () => { removeEventListener("keydown", onKey); el.remove(); BG = prev.BG; BG_IMG = prev.BG_IMG; ZLEVEL = prev.ZLEVEL; fitView(); drawBackground(); onClose?.(); };
   el.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const act = b.dataset.act;
@@ -1654,7 +1978,7 @@ async function openPainter(bgId, onClose) {
     if (act === "cancel") return close();
     if (act === "save") {
       if (!Z.cells.some((v) => v)) { toast("Chưa tô ô nào: tô ít nhất một vùng, hoặc bấm Mặc định"); return; }
-      BUILD.zones[bgId] = { w: ZG.w, h: ZG.h, fmt: "mask", colors: Z.colors, cells: rle(Z.cells) }; saveBuild();
+      BUILD.zones[lvName ? lvName + "|" + bgId : bgId] = { w: ZG.w, h: ZG.h, fmt: "mask", colors: Z.colors, cells: rle(Z.cells) }; saveBuild();
       toast("Đã lưu vùng đặt đồ. Gen map để thấy kết quả.", 1800);
       return close();
     }
@@ -1781,7 +2105,7 @@ stage.addEventListener("pointerdown", (ev) => {
   if (ptrs.size === 2) { // ngón thứ 2: huỷ món đang kéo, chuyển sang chụm zoom
     if (drag) { Object.assign(drag.it, { pos: drag.pos0, surf: drag.surf0 }); drag = null; rebuildGraph(st.items); updateBlocked(); }
     pan = { pinch: mid() }; panMoved = true;
-  } else if (!drag && cam.s > 1) pan = { x: ev.clientX, y: ev.clientY, moved: 0 };
+  } else if (!drag && (cam.s > 1 || sceneMax)) pan = { x: ev.clientX, y: ev.clientY, moved: 0 };
 });
 stage.addEventListener("pointermove", (ev) => {
   if (!ptrs.has(ev.pointerId)) return;
@@ -1792,7 +2116,7 @@ stage.addEventListener("pointermove", (ev) => {
   } else if (pan && !pan.pinch && ptrs.size === 1) {
     const dx = ev.clientX - pan.x, dy = ev.clientY - pan.y;
     pan.moved += Math.abs(dx) + Math.abs(dy); pan.x = ev.clientX; pan.y = ev.clientY;
-    if (pan.moved > 6) { panMoved = true; cam.tx += dx; cam.ty += dy; clampCam(); }
+    if (pan.moved > 6) { panMoved = true; if (cam.s > 1) { cam.tx += dx; cam.ty += dy; clampCam(); } else setSceneX(sceneX + dx); }
   }
 });
 const ptrUp = (ev) => { ptrs.delete(ev.pointerId); if (ptrs.size < 2 && pan?.pinch) pan = null; if (!ptrs.size) { pan = null; setTimeout(() => (panMoved = false), 0); } };
@@ -1813,6 +2137,11 @@ $("#settings").addEventListener("click", openSettings);
 $("#pick").addEventListener("click", pullBack);
 $("#shuffle").addEventListener("click", reshuffle);
 $("#editbar").addEventListener("click", (e) => { const b = e.target.closest("[data-eb]"); if (b) editSel(b.dataset.eb); });
+$("#editbar").addEventListener("input", (e) => { // xoay tự do bằng thanh trượt / ô số
+  const it = st?.edit && st.sel, v = Number(e.target.value);
+  if (!it || it.state !== "pile" || !e.target.matches("#eb-rot, #eb-rotn") || !Number.isFinite(v)) return;
+  it.rot = (clamp(v, -180, 180) * PI) / 180; commitEdit(); updateEditBar();
+});
 $("#tools").addEventListener("click", () => { const bar = $("#pbar"); bar.hidden = !bar.hidden; $("#tools").setAttribute("aria-expanded", !bar.hidden); });
 $("#pbar").addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act;
