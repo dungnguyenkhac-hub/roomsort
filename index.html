@@ -29,6 +29,7 @@ img { -webkit-user-drag: none; }
   display: flex; flex-direction: column; gap: 6px; padding-block: 8px;
 }
 #hud > * { pointer-events: auto; }
+#hud::before { content: ""; position: fixed; left: 0; right: 0; top: 0; height: calc(58px + env(safe-area-inset-top, 0px)); background: url(assets/ui/topbar.png) center / 100% 100% no-repeat; z-index: -1; pointer-events: none; } /* dải UI che mép trên ảnh nền */
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pill {
   font-family: var(--display); font-weight: 800; font-size: 1rem; line-height: 1; font-variant-numeric: tabular-nums;
@@ -42,7 +43,7 @@ img { -webkit-user-drag: none; }
 .tool-btn.on { background: var(--accent); border-color: var(--accent); }
 
 /* Thùng: thân thùng mở + nhãn + bộ đếm; icon món thò lên miệng thùng */
-.crates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 24px; }
+.crates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-top: 24px; margin-top: 14px; } /* khoảng an toàn: đồ thò lên miệng thùng không chạm dải UI trên */
 .crate-col { position: relative; aspect-ratio: 360 / 263; }
 .crate {
   position: absolute; inset: 0; background: url(assets/ui/crate_open.png) center / 100% 100% no-repeat;
@@ -191,6 +192,10 @@ img { -webkit-user-drag: none; }
   margin: 0 0 auto; font-size: .8rem; font-weight: 700; color: var(--ink-soft); overflow-wrap: anywhere;
   line-height: 1.3; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
+.sz-filter { background: var(--cream); border: 2.5px solid var(--teal); border-radius: 16px; padding: 8px 12px; }
+.sz-filter summary { font-weight: 800; cursor: pointer; }
+.sz-checks { max-height: 34vh; overflow: auto; display: grid; gap: 6px; margin-top: 6px; font-size: 13px; }
+.sz-checks fieldset { border: 1px solid #0002; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .sz-ctrl { background: var(--cream); border: 2.5px solid var(--accent); border-radius: 16px; padding: 10px 12px; display: grid; gap: 8px; }
 .sz-ctrl input[type=range] { width: 100%; accent-color: var(--accent); }
 .sz-ctrl .range input[type=number] {
@@ -260,6 +265,11 @@ img { -webkit-user-drag: none; }
 .lv-pick-row span { font-size: .75rem; font-weight: 700; color: var(--ink-soft); }
 .lv-pick-row.cur { border-color: var(--accent); background: #fde8c8; }
 /* Thanh "Sửa món" khi bật Sửa vị trí: nằm đè hàng thùng (không đè phòng) */
+.eb-del { color: #b3261e; }
+.diff-row { display: grid; gap: 6px; margin: 8px 0; }
+.diff-row .btn:disabled { opacity: .45; cursor: not-allowed; }
+.exp-row { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; cursor: pointer; }
+.exp-row span { grid-column: 2; }
 .editbar {
   position: fixed; z-index: 3; top: calc(58px + env(safe-area-inset-top, 0px)); left: 50%; translate: -50% 0; width: min(408px, calc(100% - 32px));
   display: grid; gap: 6px; background: var(--cream); border: 2.5px solid var(--accent); border-radius: 14px; padding: 8px 10px; box-shadow: 0 6px 18px rgba(90, 61, 43, .25);
@@ -288,40 +298,41 @@ img { -webkit-user-drag: none; }
 
 <div id="loading" aria-live="polite">
   <img class="logo" src="assets/ui/logo.png" alt="Room Tidy Pack">
-  <div class="bar" role="progressbar" aria-label="Đang tải"><i id="loadbar"></i></div>
+  <div class="bar" role="progressbar" aria-label="Loading"><i id="loadbar"></i></div>
 </div>
-<canvas id="stage" aria-label="Góc phòng bừa bộn cần dọn"></canvas>
+<canvas id="stage" aria-label="Messy room corner to tidy up"></canvas>
 <div id="hud">
   <div class="topbar">
-    <div class="pill" id="level">Màn 1</div>
+    <div class="pill" id="level">Stage 1</div>
     <div class="top-r">
-      <button class="tool-btn" id="tools" aria-label="Công cụ level" aria-expanded="false" hidden>🛠</button>
-      <button class="img-btn" id="settings" aria-label="Cài đặt"><img src="assets/ui/btn_settings.png" alt=""></button>
+      <button class="tool-btn" id="tools" aria-label="Level tools" aria-expanded="false" hidden>🛠</button>
+      <button class="img-btn" id="settings" aria-label="Settings"><img src="assets/ui/btn_settings.png" alt=""></button>
     </div>
   </div>
   <div class="crates"><div class="crate-col"></div><div class="crate-col"></div><div class="crate-col"></div></div>
   <div class="tray-row">
     <div class="slots" id="slots"></div>
-    <button class="img-btn" id="shuffle" aria-label="Xáo trộn đồ trong phòng (xem quảng cáo)"><img src="assets/ui/btn_shuffle.png" alt=""><img class="ad-badge" src="assets/ui/icon_ad.png" alt=""></button>
+    <button class="img-btn" id="shuffle" aria-label="Shuffle the room (watch an ad)"><img src="assets/ui/btn_shuffle.png" alt=""><img class="ad-badge" src="assets/ui/icon_ad.png" alt=""></button>
   </div>
 </div>
-<button id="pick" aria-label="Pick: trả 3 món từ ô tạm về phòng (xem quảng cáo)">
+<button id="pick" aria-label="Pick: return 3 items from the tray to the room (watch an ad)">
   <span class="box"><img src="assets/ui/deco_box.png" alt="" style="width:100%"><span class="up">⬆</span></span>Pick
   <img class="ad-badge" src="assets/ui/icon_ad.png" alt="" style="width:24px; top:-6px; right:-6px">
 </button>
 <img class="arrow" id="arrow" src="assets/ui/arrow_down.png" alt="" hidden>
 <div class="editbar" id="editbar" hidden>
   <span class="eb-name"></span>
-  <div class="eb-row"><button class="btn small ghost" data-eb="rotl" aria-label="Xoay trái 15 độ">⟲ 15°</button><button class="btn small ghost" data-eb="rotr" aria-label="Xoay phải 15 độ">⟳ 15°</button><button class="btn small ghost" data-eb="rot0">0°</button><button class="btn small ghost" data-eb="scale1" aria-label="Về cỡ gốc">100%</button><button class="btn small ghost" data-eb="flip" aria-label="Lật ngang">⇋ Lật ngang</button><button class="btn small ghost" data-eb="flipv" aria-label="Lật dọc">⇅ Lật dọc</button></div>
-  <label class="eb-row eb-rot">Góc <input type="range" id="eb-rot" min="-180" max="180" step="1" value="0" aria-label="Góc xoay (độ)"><input type="number" id="eb-rotn" min="-180" max="180" step="1" value="0" aria-label="Góc xoay (độ)"></label>
+  <div class="eb-row"><button class="btn small ghost" data-eb="rotl" aria-label="Rotate left 15 degrees">⟲ 15°</button><button class="btn small ghost" data-eb="rotr" aria-label="Rotate right 15 degrees">⟳ 15°</button><button class="btn small ghost" data-eb="rot0">0°</button><button class="btn small ghost" data-eb="scale1" aria-label="Reset to original size">100%</button><button class="btn small ghost" data-eb="flip" aria-label="Flip horizontally">⇋ Flip H</button><button class="btn small ghost" data-eb="flipv" aria-label="Flip vertically">⇅ Flip V</button><button class="btn small ghost eb-del" data-eb="del" aria-label="Delete this item from the level">🗑 Delete</button></div>
+  <label class="eb-row eb-rot">Angle <input type="range" id="eb-rot" min="-180" max="180" step="1" value="0" aria-label="Rotation (degrees)"><input type="number" id="eb-rotn" min="-180" max="180" step="1" value="0" aria-label="Rotation (degrees)"></label>
 </div>
 <div class="pbar" id="pbar" hidden>
-  <div class="zoom"><button class="btn small ghost" data-act="zoom-out" aria-label="Thu nhỏ">−</button><output id="zoomv">100%</output><button class="btn small ghost" data-act="zoom-in" aria-label="Phóng to">+</button></div>
-  <button class="btn small ghost" data-act="zoom-reset">Về 100%</button>
-  <button class="btn small ghost" data-act="edit">✋ Sửa vị trí</button>
-  <button class="btn small ghost" data-act="regen">↻ Gen lại</button>
-  <button class="btn small" data-act="save">Lưu</button>
-  <button class="btn small ghost" data-act="levels">📋 Chọn level</button>
+  <div class="zoom"><button class="btn small ghost" data-act="zoom-out" aria-label="Zoom out">−</button><output id="zoomv">100%</output><button class="btn small ghost" data-act="zoom-in" aria-label="Zoom in">+</button></div>
+  <button class="btn small ghost" data-act="zoom-reset">Reset 100%</button>
+  <button class="btn small ghost" data-act="edit">✋ Edit positions</button>
+  <button class="btn small ghost" data-act="regen">↻ Regenerate</button>
+  <button class="btn small ghost" data-act="diff">🎯 Difficulty</button>
+  <button class="btn small" data-act="save">Save</button>
+  <button class="btn small ghost" data-act="levels">📋 Pick level</button>
   <button class="btn small ghost" data-act="builder">Level Build</button>
 </div>
 
@@ -345,46 +356,73 @@ const groundDepth = (x, z) => -0.5 * x + z;
 const n2 = (n) => String(n).padStart(2, "0");
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const GROUPS = [
-  { name: "Sách vở", cm: 22, h: 0.16, items: ["travel_notebook", "hardcover_book", "pocket_journal", "wrap_journal", "sketchbook", "ring_binder", "textbook", "personal_diary", "flip_notepad"].map((n) => "book_" + n) },
-  { name: "Dụng cụ học tập", cm: 16, h: 0.18, items: ["abacus", "calculator", "compass", "eraser", "graph_notebook", "pencil", "protractor", "ruler", "set_square", "sharpener"].map((n) => "study_" + n) },
-  { name: "Kính mắt", cm: 14, h: 0.12, items: range(1, 6).map((n) => "glasses_" + n2(n)) },
-  { name: "Cặp da", cm: 40, h: 0.45, pair: true, items: range(1, 10).map((n) => "briefcase_" + n2(n)) },
-  { name: "Ba lô", cm: 45, h: 0.5, items: ["bunny_pink", "camera_slate", "dino_sage", "hiking_green", "leather_cognac", "retro_teal", "school_blue", "starry_plum", "wicker_picnic", "drawstring"].map((n) => "backpack_" + n) },
-  { name: "Chổi", cm: 120, h: 0.9, tall: true, items: ["angled", "besom", "ceiling", "coconut", "dustpan_set", "mini", "push", "rubber", "straw", "whisk"].map((n) => "broom_" + n) },
-  { name: "Đàn guitar", cm: 100, h: 1.0, tall: true, pair: true, items: range(1, 7).map((n) => "guitar_" + n2(n)) },
-  { name: "Cốc", cm: 12, h: 0.2, items: ["cat_mug_sage", "enamel_camp_mug", "espresso_terracotta", "glass_latte_holder", "mug_cobalt_dots", "paper_coffee_cup", "tankard_oak", "teacup_rose_saucer", "travel_tumbler_mauve", "yunomi_speckled"].map((n) => "cup_" + n) },
-  { name: "Đồ bếp", cm: 35, h: 0.4, items: ["may_xay_sinh_to", "may_nuong_banh_mi", "may_danh_trung_de_ban", "may_pha_ca_phe", "am_dun_nuoc", "noi_com_dien", "noi_nau_cham", "noi_ap_suat", "lo_vi_song", "lo_nuong", "chao_ran", "noi_tay_cam", "noi_hai_quai", "chao_wok", "chao_nuong", "dao_bep", "thot_go", "cay_can_bot", "phoi_long", "xeng_lat_co_khe"].map((n) => "kitchen_" + n) },
-  { name: "Rau củ quả", cm: 10, h: 0.15, items: ["tao", "ca_rot", "ca_chua", "bong_cai_xanh", "ca_tim", "chanh_vang", "ot_chuong_do", "khoai_tay", "hanh_tay", "dua_leo", "le", "chuoi", "dao", "cam", "xa_lach", "bo", "bi_do", "bap_cai_tim", "dau_tay", "bap"].map((n) => "veg_" + n) },
-  { name: "Đồ điện tử", cm: 30, h: 0.3, items: ["speaker", "tablet", "smartphone", "monitor", "pc_case", "headphones", "printer", "projector", "mp3_player", "laptop"].map((n) => "device_" + n) },
-  { name: "Quần áo", cm: 50, h: 0.25, items: ["01_ao_thun_xanh_ngoc_vat_ban", "02_quan_jeans_xanh_xam_vat_sofa", "02_quan_jeans_xanh_xam", "03_ao_len_vang_mu_tat_vat_sofa", "03_ao_len_vang_mu_tat", "04_ao_so_mi_caro_do_gach_vat_ban", "04_ao_so_mi_caro_do_gach", "06_ao_hoodie_xanh_reu_vat_sofa", "06_ao_hoodie_xanh_reu", "07_ao_khoac_denim_xanh_bac_vat_sofa", "07_ao_khoac_denim_xanh_bac", "08_vay_xep_ly_nau_do_vat_ban", "11_quan_dai_xam_tu_bo_truoc", "11_quan_dai_xam_vat_sofa_tu_bo_truoc", "12_ao_cardigan_kem_vat_sofa_tu_bo_truoc", "12_ao_len_xanh_kem_tu_bo_truoc", "13_ao_khoac_denim_tu_bo_truoc", "13_ao_so_mi_caro_vat_sofa_tu_bo_truoc", "14_quan_short_vang_nhat_tu_bo_truoc", "15_ao_khoac_oliu_tu_bo_truoc"].map((n) => "clothes_" + n) },
+  { name: "Books", cm: 22, h: 0.16, items: range(1, 9).map((n) => "Textbooks_" + n) },
+  { name: "Stationery", cm: 16, h: 0.18, items: range(1, 10).map((n) => "Study_Item_" + n) },
+  { name: "Glasses", cm: 14, h: 0.12, items: range(1, 6).map((n) => "Glasses_" + n) },
+  { name: "Briefcases", cm: 40, h: 0.45, pair: true, items: range(1, 10).map((n) => "Briefcase_" + n) },
+  { name: "Backpacks", cm: 45, h: 0.5, items: range(1, 10).map((n) => "Back_pack_" + n) },
+  { name: "Brooms", cm: 120, h: 0.9, tall: true, items: range(1, 10).map((n) => "Broom_" + n) },
+  { name: "Guitars", cm: 100, h: 1.0, tall: true, pair: true, items: range(1, 7).map((n) => "Guitar_" + n) },
+  { name: "Cups", cm: 12, h: 0.2, items: range(1, 10).map((n) => "Cup_" + n) },
+  { name: "Kitchenware", cm: 35, h: 0.4, items: range(1, 20).map((n) => "Kitchen_item_" + n) },
+  { name: "Produce", cm: 10, h: 0.15, items: range(1, 40).map((n) => "Veggie_Fruit_" + n) },
+  { name: "Electronics", cm: 30, h: 0.3, items: range(1, 10).map((n) => "Electronic_device_" + n) },
+  { name: "Plushies", cm: 30, h: 0.3, items: range(1, 10).map((n) => "Plush_" + n) },
+  { name: "Slippers", cm: 26, h: 0.12, soft: true, items: range(1, 10).map((n) => "Slippers_" + n) },
+  { name: "Toy Vehicles", cm: 20, h: 0.2, items: range(1, 10).map((n) => "Vehicles_" + n) },
+  { name: "Clothes", cm: 50, h: 0.25, soft: true, items: range(1, 20).map((n) => "Clothing_" + n) },
 ];
 // Kích thước thật từng món (cm, cạnh dài nhất). Món không có trong bảng dùng cm mặc định của nhóm.
 // shortcut: số đo ước lượng từ hình; designer chỉnh lại trong bảng này khi có số chuẩn.
 const REAL_CM = {
-  book_pocket_journal: 14, book_flip_notepad: 15, book_wrap_journal: 18, book_personal_diary: 18, book_travel_notebook: 21,
-  book_hardcover_book: 24, book_sketchbook: 26, book_textbook: 26, book_ring_binder: 30,
-  study_eraser: 6, study_sharpener: 7, study_compass: 14, study_protractor: 15, study_calculator: 16, study_pencil: 18,
-  study_set_square: 20, study_graph_notebook: 22, study_abacus: 25, study_ruler: 30,
-  briefcase_03: 32, briefcase_06: 32, briefcase_08: 44,
-  backpack_bunny_pink: 35, backpack_wicker_picnic: 40, backpack_drawstring: 42, backpack_hiking_green: 55,
-  broom_mini: 40, broom_whisk: 45, broom_dustpan_set: 50, broom_coconut: 90, broom_besom: 110, broom_straw: 110,
-  broom_angled: 120, broom_rubber: 120, broom_push: 130, broom_ceiling: 150,
-  guitar_06: 85,
+  // shortcut: ước lượng theo đồ thật (cạnh dài nhất của hình), designer chỉnh lại khi có số chuẩn
+  Electronic_device_1: 25, Electronic_device_2: 25, Electronic_device_3: 15, Electronic_device_4: 55, Electronic_device_5: 45, Electronic_device_6: 20,
+  Electronic_device_7: 45, Electronic_device_8: 30, Electronic_device_9: 9, Electronic_device_10: 35, Cup_5: 11, Cup_2: 11,
+  Veggie_Fruit_25: 20, Veggie_Fruit_34: 35, Veggie_Fruit_33: 25, Veggie_Fruit_27: 18, Veggie_Fruit_26: 35, Veggie_Fruit_24: 25, Veggie_Fruit_38: 9,
+  Veggie_Fruit_28: 18, Veggie_Fruit_37: 25, Veggie_Fruit_31: 30, Veggie_Fruit_40: 25, Veggie_Fruit_39: 20, Veggie_Fruit_30: 20, Veggie_Fruit_29: 15,
+  Veggie_Fruit_36: 22, Veggie_Fruit_35: 35, Veggie_Fruit_22: 28, Veggie_Fruit_23: 30, Veggie_Fruit_21: 35, Veggie_Fruit_32: 15,
+  Clothing_13: 70, Clothing_19: 40, Vehicles_2: 25, Vehicles_4: 25,
+  Vehicles_3: 25, Vehicles_5: 28, Vehicles_1: 25, Slippers_10: 22, Plush_3: 25,
+  Textbooks_3: 14, Textbooks_9: 15, Textbooks_4: 18, Textbooks_8: 18, Textbooks_1: 21,
+  Textbooks_2: 24, Textbooks_5: 26, Textbooks_7: 26, Textbooks_6: 30,
+  Study_Item_4: 6, Study_Item_10: 7, Study_Item_3: 14, Study_Item_7: 15, Study_Item_2: 16, Study_Item_6: 18,
+  Study_Item_9: 20, Study_Item_5: 22, Study_Item_1: 25, Study_Item_8: 30,
+  Briefcase_3: 32, Briefcase_6: 32, Briefcase_8: 44,
+  Back_pack_1: 35, Back_pack_9: 40, Back_pack_10: 42, Back_pack_4: 55,
+  Broom_6: 40, Broom_10: 45, Broom_5: 50, Broom_4: 90, Broom_2: 110, Broom_9: 110,
+  Broom_1: 120, Broom_8: 120, Broom_7: 130, Broom_3: 150,
+  Guitar_6: 85,
   // shortcut: ước lượng theo đồ thật, chỉnh lại khi có số chuẩn
-  cup_espresso_terracotta: 8, cup_yunomi_speckled: 9, cup_cat_mug_sage: 11, cup_glass_latte_holder: 13, cup_teacup_rose_saucer: 14,
-  cup_paper_coffee_cup: 14, cup_tankard_oak: 16, cup_travel_tumbler_mauve: 20,
-  kitchen_am_dun_nuoc: 25, kitchen_phoi_long: 28, kitchen_dao_bep: 30, kitchen_may_nuong_banh_mi: 30, kitchen_noi_com_dien: 30,
-  kitchen_xeng_lat_co_khe: 32, kitchen_lo_vi_song: 50, kitchen_lo_nuong: 50, kitchen_may_xay_sinh_to: 40, kitchen_thot_go: 40,
-  kitchen_chao_nuong: 40, kitchen_chao_ran: 45, kitchen_chao_wok: 45, kitchen_cay_can_bot: 45,
-  veg_dau_tay: 4, veg_ca_chua: 7, veg_dao: 7, veg_tao: 8, veg_chanh_vang: 8, veg_hanh_tay: 8, veg_cam: 8, veg_khoai_tay: 9,
-  veg_le: 10, veg_ot_chuong_do: 10, veg_bo: 10, veg_bong_cai_xanh: 15, veg_ca_rot: 18, veg_chuoi: 18, veg_bap_cai_tim: 18,
-  veg_ca_tim: 20, veg_dua_leo: 20, veg_xa_lach: 20, veg_bap: 20, veg_bi_do: 25,
+  Cup_3: 8, Cup_10: 9, Cup_1: 11, Cup_4: 13, Cup_8: 14,
+  Cup_6: 14, Cup_7: 16, Cup_9: 20,
+  Kitchen_item_5: 25, Kitchen_item_19: 28, Kitchen_item_16: 30, Kitchen_item_2: 30, Kitchen_item_6: 30,
+  Kitchen_item_20: 32, Kitchen_item_9: 50, Kitchen_item_10: 50, Kitchen_item_1: 40, Kitchen_item_17: 40,
+  Kitchen_item_15: 40, Kitchen_item_11: 45, Kitchen_item_14: 45, Kitchen_item_18: 45,
+  Veggie_Fruit_19: 4, Veggie_Fruit_3: 7, Veggie_Fruit_13: 7, Veggie_Fruit_1: 8, Veggie_Fruit_6: 8, Veggie_Fruit_9: 8, Veggie_Fruit_14: 8, Veggie_Fruit_8: 9,
+  Veggie_Fruit_11: 10, Veggie_Fruit_7: 10, Veggie_Fruit_16: 10, Veggie_Fruit_4: 15, Veggie_Fruit_2: 18, Veggie_Fruit_12: 18, Veggie_Fruit_18: 18,
+  Veggie_Fruit_5: 20, Veggie_Fruit_10: 20, Veggie_Fruit_15: 20, Veggie_Fruit_20: 20, Veggie_Fruit_17: 25,
 };
 // Cỡ hiển thị = nén kích thước thật theo luỹ thừa 0.45 rồi kẹp [0.5, 1.25] đơn vị thế giới:
 // đồ nhỏ vẫn đủ to để nhìn/chạm, đồ dài (chổi, đàn) không lấn cả phòng. Ba lô 45cm ≈ 1.0, kính 14cm ≈ 0.59.
 const SIZE_K = 0.18, SIZE_POW = 0.45, SIZE_MIN = 0.5, SIZE_MAX = 1.25;
 const sizeFromCm = (cm) => Math.max(SIZE_MIN, Math.min(SIZE_MAX, SIZE_K * cm ** SIZE_POW));
-const baseSize = (key, gi) => sizeFromCm(REAL_CM[key] ?? GROUPS[gi].cm);
+// Cỡ thật (cm, cạnh dài nhất như trong hình): AI đo (AI_CM, ghi bởi .forge/ai_sizes.py) > bảng tay REAL_CM > cm nhóm.
+// <AI_CM>
+const AI_CM = {"Back_pack_1":36.4,"Back_pack_2":35.7,"Back_pack_3":39.3,"Back_pack_10":40.4,"Back_pack_4":47.6,"Back_pack_5":37.6,"Back_pack_6":37.0,"Back_pack_7":37.0,"Back_pack_8":36.6,"Back_pack_9":35.0,"Textbooks_9":28.7,"Textbooks_2":30.9,"Textbooks_8":30.5,"Textbooks_3":28.5,"Textbooks_6":28.6,"Textbooks_5":30.6,"Textbooks_7":28.4,"Textbooks_1":30.5,"Textbooks_4":28.2,"Briefcase_1":30.5,"Briefcase_2":29.0,"Briefcase_3":28.9,"Briefcase_4":30.7,"Briefcase_5":29.4,"Briefcase_6":31.3,"Briefcase_7":30.0,"Briefcase_8":29.4,"Briefcase_9":28.7,"Briefcase_10":27.6,"Broom_1":103.5,"Broom_2":106.2,"Broom_3":123.2,"Broom_4":72.7,"Broom_5":30.5,"Broom_6":67.4,"Broom_7":115.2,"Broom_8":146.8,"Broom_9":76.2,"Broom_10":62.6,"Clothing_1":62.4,"Clothing_3":84.9,"Clothing_2":64.2,"Clothing_4":63.1,"Clothing_7":60.7,"Clothing_6":64.0,"Clothing_9":58.0,"Clothing_8":63.5,"Clothing_11":56.8,"Clothing_10":61.9,"Clothing_12":63.0,"Clothing_13":90.8,"Clothing_14":70.5,"Clothing_15":65.1,"Clothing_16":59.6,"Clothing_17":61.0,"Clothing_18":63.0,"Clothing_19":60.3,"Clothing_20":61.1,"Cup_1":10.1,"Cup_2":11.2,"Cup_3":10.8,"Cup_4":12.0,"Cup_5":10.5,"Cup_6":12.4,"Cup_7":14.4,"Cup_8":11.7,"Cup_9":11.9,"Cup_10":10.8,"Electronic_device_6":29.1,"Electronic_device_10":39.3,"Electronic_device_4":46.4,"Electronic_device_9":12.1,"Electronic_device_5":39.6,"Electronic_device_7":42.8,"Electronic_device_8":33.4,"Electronic_device_3":22.7,"Electronic_device_1":19.4,"Electronic_device_2":25.0,"Glasses_1":15.8,"Glasses_2":14.2,"Glasses_3":15.1,"Glasses_4":14.8,"Glasses_5":13.9,"Glasses_6":23.7,"Guitar_1":113.8,"Guitar_2":128.9,"Guitar_3":143.9,"Guitar_4":117.8,"Guitar_5":153.8,"Guitar_6":158.8,"Guitar_7":123.5,"Kitchen_item_5":27.9,"Kitchen_item_18":38.3,"Kitchen_item_15":43.9,"Kitchen_item_11":38.9,"Kitchen_item_14":42.5,"Kitchen_item_16":32.8,"Kitchen_item_10":43.9,"Kitchen_item_9":56.7,"Kitchen_item_3":32.1,"Kitchen_item_2":28.1,"Kitchen_item_4":31.0,"Kitchen_item_1":33.1,"Kitchen_item_8":34.1,"Kitchen_item_6":37.9,"Kitchen_item_13":36.7,"Kitchen_item_7":35.1,"Kitchen_item_12":35.8,"Kitchen_item_19":32.8,"Kitchen_item_17":41.7,"Kitchen_item_20":36.3,"Plush_6":28.2,"Plush_2":30.0,"Plush_1":30.0,"Plush_9":27.3,"Plush_7":29.0,"Plush_4":34.1,"Plush_5":30.2,"Plush_3":31.9,"Plush_8":24.1,"Plush_10":22.1,"Slippers_1":19.0,"Slippers_2":19.3,"Slippers_7":19.7,"Slippers_9":19.2,"Slippers_5":19.4,"Slippers_3":19.0,"Slippers_8":19.2,"Slippers_6":19.6,"Slippers_10":18.0,"Slippers_4":20.4,"Study_Item_1":23.5,"Study_Item_2":17.5,"Study_Item_3":36.7,"Study_Item_4":14.3,"Study_Item_5":19.2,"Study_Item_6":17.3,"Study_Item_7":23.1,"Study_Item_8":17.0,"Study_Item_9":23.8,"Study_Item_10":16.3,"Veggie_Fruit_25":18.9,"Veggie_Fruit_34":20.4,"Veggie_Fruit_33":19.0,"Veggie_Fruit_27":22.1,"Veggie_Fruit_38":19.3,"Veggie_Fruit_28":22.0,"Veggie_Fruit_37":23.3,"Veggie_Fruit_26":19.6,"Veggie_Fruit_24":20.6,"Veggie_Fruit_31":23.7,"Veggie_Fruit_40":25.9,"Veggie_Fruit_39":22.5,"Veggie_Fruit_36":21.7,"Veggie_Fruit_30":18.7,"Veggie_Fruit_29":17.7,"Veggie_Fruit_35":22.4,"Veggie_Fruit_22":19.3,"Veggie_Fruit_23":20.2,"Veggie_Fruit_21":21.8,"Veggie_Fruit_32":17.6,"Veggie_Fruit_20":16.6,"Veggie_Fruit_18":17.7,"Veggie_Fruit_17":21.4,"Veggie_Fruit_16":13.5,"Veggie_Fruit_4":16.7,"Veggie_Fruit_3":13.5,"Veggie_Fruit_2":12.9,"Veggie_Fruit_5":13.7,"Veggie_Fruit_14":11.2,"Veggie_Fruit_6":11.1,"Veggie_Fruit_12":19.1,"Veggie_Fruit_13":11.5,"Veggie_Fruit_19":13.9,"Veggie_Fruit_10":16.4,"Veggie_Fruit_9":15.7,"Veggie_Fruit_8":14.7,"Veggie_Fruit_11":16.2,"Veggie_Fruit_7":15.3,"Veggie_Fruit_1":11.7,"Veggie_Fruit_15":18.0,"Vehicles_5":14.1,"Vehicles_4":16.1,"Vehicles_6":15.3,"Vehicles_8":15.7,"Vehicles_3":14.2,"Vehicles_9":15.6,"Vehicles_10":14.9,"Vehicles_2":18.4,"Vehicles_7":14.7,"Vehicles_1":14.6};
+// </AI_CM>
+const cmOf = (key, gi) => AI_CM[key] ?? REAL_CM[key] ?? GROUPS[gi].cm;
+// Phóng kiểu game: mọi món × 1.6 (giữ đúng tỉ lệ giữa các món), món quá nhỏ nâng lên tối thiểu 16cm để còn bấm được; đồ dài chỉ × 1.1.
+const gameCm = (cm, gi) => (GROUPS[gi].tall ? cm * 1.1 : Math.max(16, cm * 1.6));
+const baseSize = (key, gi) => { const k = realK(), cm = cmOf(key, gi); return k ? gameCm(cm, gi) * k : sizeFromCm(cm); };
+// Nền có tỉ lệ (BUILD.bgScale[id] = px ảnh khung / cm, do AI đo): cỡ món = cm thật × hệ số này (đơn vị thế giới / cm).
+let REALK = { id: null, v: 0 };
+function realK() {
+  if (BG?.type !== "image") return 0;
+  const pxcm = BUILD.bgScale?.[BG.id]; if (!pxcm) return 0;
+  if (REALK.id === BG.id + "|" + pxcm) return REALK.v;
+  const o = bgOptions().find((b) => b.id === BG.id), r = o && imgRect(o), nw = o?.size?.[0] || BG_IMG?.naturalWidth;
+  const v = r && nw ? (pxcm * r.iw) / nw / LK : 0; REALK = { id: BG.id + "|" + pxcm, v }; return v;
+}
 // Hệ số designer chỉnh tay trong "Chỉnh kích cỡ item" (BUILD.sizes, lưu trong trình duyệt) nhân lên cỡ gốc.
 const sizeOf = (key, gi) => baseSize(key, gi) * (BUILD.sizes[key] ?? 1);
 // Độ dày khi chồng tỉ lệ theo cỡ món so với cỡ chuẩn của nhóm.
@@ -401,16 +439,16 @@ const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math
 
 // Background: phòng vẽ bằng code (3 tông) hoặc ảnh phủ kín. Với ảnh, đồ chỉ đặt trên lưới sàn.
 const THEMES = {
-  cream: { name: "Phòng học · kem xanh", wall: "#efe4d3", wall2: "#e6d9c5", floor: "#dcc09a", rug: "#7fb0a8", rug2: "#9cc4bc", trim: "#c9a57a", frame: "#c29a6b", accent: "#4f8f8a", accentDark: "#2f5f5b", wood: "#e3c79f" },
-  warm: { name: "Phòng học · gỗ ấm", wall: "#f3dcc0", wall2: "#e9cfae", floor: "#c99566", rug: "#d9a35f", rug2: "#e8bd7f", trim: "#a9764a", frame: "#9a6a40", accent: "#c96f4a", accentDark: "#7a3f28", wood: "#d9a86e" },
-  pastel: { name: "Phòng học · hồng pastel", wall: "#f6e3e3", wall2: "#efd5d5", floor: "#e6ccb4", rug: "#e7a8b4", rug2: "#f1c4cc", trim: "#c99c8a", frame: "#c7928a", accent: "#d98a9a", accentDark: "#9a5a66", wood: "#efd8c0" },
+  cream: { name: "Study · cream teal", wall: "#efe4d3", wall2: "#e6d9c5", floor: "#dcc09a", rug: "#7fb0a8", rug2: "#9cc4bc", trim: "#c9a57a", frame: "#c29a6b", accent: "#4f8f8a", accentDark: "#2f5f5b", wood: "#e3c79f" },
+  warm: { name: "Study · warm wood", wall: "#f3dcc0", wall2: "#e9cfae", floor: "#c99566", rug: "#d9a35f", rug2: "#e8bd7f", trim: "#a9764a", frame: "#9a6a40", accent: "#c96f4a", accentDark: "#7a3f28", wood: "#d9a86e" },
+  pastel: { name: "Study · pastel pink", wall: "#f6e3e3", wall2: "#efd5d5", floor: "#e6ccb4", rug: "#e7a8b4", rug2: "#f1c4cc", trim: "#c99c8a", frame: "#c7928a", accent: "#d98a9a", accentDark: "#9a5a66", wood: "#efd8c0" },
 };
 let BG = { type: "room", theme: "cream", id: "room:cream" }, BG_IMG = null;
 const FLOOR_GRID = [-3.0, -2.0, -1.0, 0.0, 0.9].flatMap((z) => [-2.3, -1.15, 0, 1.15, 2.3].map((x) => ({ x, z, y: 0, max: 3 })));
 
 // Cấu hình Level Build (lưu trong trình duyệt của người dùng).
 // levels: danh sách level đã lưu; mỗi level = cấu hình + seed nội bộ (để tạo lại đúng map đó).
-const BUILD = { clump: 30, zones: {}, sizes: {}, disabled: {}, groupsCount: 4, perGroup: 5, total: 20, perMin: 4, perMax: 6, bg: "room:cream", custom: [], customBg: null, levels: [], draftName: "", editingId: null };
+const BUILD = { clump: 30, zones: {}, sizes: {}, bgScale: {}, disabled: {}, groupsCount: 4, perGroup: 5, total: 20, perMin: 4, perMax: 6, bg: "room:cream", custom: [], customBg: null, levels: [], draftName: "", editingId: null };
 let playCustom = false, CUR = null; // CUR: map đang chơi từ Level Build (levelId = null nghĩa là bản xem trước chưa lưu)
 
 const SPOTS = [
@@ -595,11 +633,11 @@ function groupQty(c) {
   raw.map(([, v], i) => [v - Math.floor(v), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { out[i][1]++; left--; } });
   return out.filter(([, n]) => n > 0);
 }
-const qtyText = (lv) => lv.qtyMode === "group" ? `${groupQty(lv).reduce((s, [, n]) => s + fitTotal(n, lv.perMin, lv.perMax), 0)} món theo ${groupQty(lv).length} nhóm · ${lv.perMin}–${lv.perMax} món/thùng` : lv.total != null ? `${fitTotal(lv.total, lv.perMin, lv.perMax)} món · ${lv.perMin}–${lv.perMax} món/thùng` : `${lv.groupsCount} thùng × ${lv.perGroup} món`;
+const qtyText = (lv) => lv.qtyMode === "group" ? `${groupQty(lv).reduce((s, [, n]) => s + fitTotal(n, lv.perMin, lv.perMax), 0)} items in ${groupQty(lv).length} groups · ${lv.perMin}–${lv.perMax} items/box` : lv.total != null ? `${fitTotal(lv.total, lv.perMin, lv.perMax)} items · ${lv.perMin}–${lv.perMax} items/box` : `${lv.groupsCount} boxes × ${lv.perGroup} items`;
 function builderConfig() {
   const c = CUR, items = (gi) => enabledItems(gi, c);
   const avail = [...GROUPS.keys()].filter((gi) => items(gi).length);
-  // nhiều thùng hơn số nhóm: lặp lại nhóm (2 thùng "Sách vở"…); mỗi thùng nhận đúng số món của nó (counts)
+  // nhiều thùng hơn số nhóm: lặp lại nhóm (2 thùng "Books"…); mỗi thùng nhận đúng số món của nó (counts)
   let counts, groups;
   if (c.qtyMode === "group") { counts = []; groups = []; for (const [gi, n] of groupQty(c)) for (const k of splitBoxes(n, c.perMin, c.perMax)) { counts.push(k); groups.push(gi); } }
   else { counts = boxCounts(c); const order = shuffle(avail); groups = counts.map((_, i) => order[i % order.length]); }
@@ -680,8 +718,8 @@ const cellCenter = (i) => [((i % ZG.w) + ZG.gx + 0.5) * ZC, (Math.floor(i / ZG.w
 const bit = (c) => 1 << (c - 1);
 const defaultColors = () => {
   const noTall = GROUPS.filter((g) => g.tall).map((g) => g.name);
-  return [{ name: "Sàn", deny: [] }, { name: "Mặt bàn / ghế", deny: noTall }, { name: "Kệ", deny: noTall.slice() },
-    { name: "Màu 4", deny: [] }, { name: "Màu 5", deny: [] }, { name: "Màu 6", deny: [] }];
+  return [{ name: "Floor", deny: [] }, { name: "Table / chair", deny: noTall }, { name: "Shelf", deny: noTall.slice() },
+    { name: "Color 4", deny: [] }, { name: "Color 5", deny: [] }, { name: "Color 6", deny: [] }];
 };
 // Vùng mặc định khi chưa tô: phòng vẽ bằng code = sàn + bàn/ghế + kệ; ảnh nền = một vùng sàn.
 const inPoly = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > y) !== (p[j + 1] > y) && x < ((p[j] - p[i]) * (y - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) c = !c; return c; };
@@ -722,7 +760,7 @@ function indexZone(zone) {
 // Vùng tô theo level: BUILD.zones["<tên level>|<bg>"]; level chưa tô riêng thì dùng vùng của nền.
 let ZLEVEL = null; // tên level đang chơi / đang sửa
 const zkey = (bgId) => (ZLEVEL && BUILD.zones[ZLEVEL + "|" + bgId] ? ZLEVEL + "|" + bgId : bgId);
-const dropZones = (bgId) => { for (const k of Object.keys(BUILD.zones)) if (k === bgId || k.endsWith("|" + bgId)) delete BUILD.zones[k]; };
+const dropZones = (bgId) => { if (BUILD.bgScale) delete BUILD.bgScale[bgId]; for (const k of Object.keys(BUILD.zones)) if (k === bgId || k.endsWith("|" + bgId)) delete BUILD.zones[k]; };
 function zoneOf(bgId) {
   const key = zkey(bgId), saved = BUILD.zones[key];
   if (ZCACHE[key] && ZCACHE[key].src === saved) return ZCACHE[key].zone;
@@ -742,6 +780,47 @@ function zoneOf(bgId) {
   return zone;
 }
 const curZone = () => zoneOf(BG.id);
+// Loại mặt phẳng AI trả về -> 6 màu vùng tô; nhóm bị cấm theo độ hợp lý (designer sửa được trong Tô vùng).
+const SURF = (() => {
+  const all = GROUPS.map((g) => g.name), tall = GROUPS.filter((g) => g.tall).map((g) => g.name), only = (ok) => all.filter((n) => !ok.includes(n));
+  return [
+    { types: ["floor"], name: "Floor", deny: tall.concat(["Produce"]) },
+    { types: ["rug"], name: "Rug", deny: tall.concat(["Produce", "Kitchenware"]) },
+    { types: ["bed", "sofa", "chair"], name: "Bed / sofa / chair", deny: only(["Books", "Stationery", "Glasses", "Backpacks", "Briefcases", "Electronics", "Plushies", "Clothes", "Toy Vehicles"]) },
+    { types: ["table"], name: "Table / cabinet top", deny: only(["Books", "Stationery", "Glasses", "Cups", "Kitchenware", "Produce", "Electronics", "Plushies", "Toy Vehicles", "Briefcases"]) },
+    { types: ["shelf"], name: "Shelf / windowsill", deny: only(["Books", "Glasses", "Cups", "Plushies", "Toy Vehicles", "Stationery", "Produce"]) },
+    { types: ["wall_base"], name: "Wall base (tall items)", deny: only(tall) },
+  ];
+})();
+const zoneKeyFor = (bgId) => (slot ? `Level ${slot}|${bgId}` : bgId); // cùng quy ước với Tô vùng
+async function aiAnalyzeBg(bgId) {
+  await applyBg(bgId);
+  const src = BG_IMG; if (!src?.naturalWidth && !src?.width) throw new Error("This background is not an image");
+  const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height, sc = Math.min(1, 1024 / Math.max(W0, H0));
+  const cv = document.createElement("canvas"); cv.width = Math.round(W0 * sc); cv.height = Math.round(H0 * sc); cv.getContext("2d").drawImage(src, 0, 0, cv.width, cv.height);
+  const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.88));
+  let res;
+  try { res = await (await fetch("/analyze", { method: "POST", headers: { "content-type": "image/jpeg" }, body: blob })).json(); }
+  catch { throw new Error("AI is off: run  python roomsort/.forge/ai_room.py serve D:/Project/RoomSort  then reload the page"); }
+  if (res.error) throw new Error(res.error);
+  // đa giác (0–1000 theo ảnh khung) -> ô lưới vùng tô; tô theo thứ tự ưu tiên: đồ đạc đè lên sàn
+  const o = bgOptions().find((b) => b.id === bgId), r = imgRect(o), cells = new Uint8Array(ZG.w * ZG.h);
+  const order = ["floor", "rug", "wall_base", "bed", "sofa", "chair", "table", "shelf"];
+  const polys = res.surfaces.slice().sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type))
+    .map((sf) => ({ c: SURF.findIndex((x) => x.types.includes(sf.type)) + 1, p: sf.polygon.flat() }));
+  for (let i = 0; i < cells.length; i++) {
+    const [lx, ly] = cellCenter(i), u = ((lx - r.lx) / r.iw) * 1000, v = ((ly - r.ly) / r.ih) * 1000;
+    if (u < 0 || v < 0 || u > 1000 || v > 1000) continue;
+    for (const q of polys) if (q.c && inPoly(u, v, q.p)) cells[i] = bit(q.c);
+  }
+  BUILD.zones[zoneKeyFor(bgId)] = { w: ZG.w, h: ZG.h, fmt: "mask", ai: true, colors: SURF.map(({ name, deny }) => ({ name, deny: deny.slice() })), cells: rle(cells) };
+  const s = res.scale; if (s?.cm > 0) {
+    const nw = o.size?.[0] || W0, nh = o.size?.[1] || H0, [[x1, y1], [x2, y2]] = s.line, px = Math.hypot((x2 - x1) * nw / 1000, (y2 - y1) * nh / 1000);
+    const pxcm = px / s.cm; if (pxcm > 0.3 && pxcm < 20) { BUILD.bgScale ||= {}; BUILD.bgScale[bgId] = +pxcm.toFixed(3); }
+  }
+  saveBuild();
+  return res;
+}
 // ô (bitmask) cho phép nhóm gi khi có ít nhất một màu trong ô không cấm nhóm đó
 const allows = (zone, mask, gi) => { for (let c = 1; c <= 6; c++) if (mask & bit(c) && !zone.colors[c - 1].deny.includes(GROUPS[gi].name)) return true; return false; };
 const okCells = (zone, gi) => (zone.ok[gi] ||= zone.all.filter((i) => allows(zone, zone.cells[i], gi)));
@@ -800,7 +879,8 @@ const posPicker = (zone, clump) => (it) => {
   }
   const [x, z] = layoutToWorld(lx, ly);
   it.pos = [x, 0, z]; it.surf = zone.cells[cellAt(lx, ly)] || 0;
-  it.rot = (rand() - 0.5) * (tall ? 0.3 : 1.1); it.flip = rand() < 0.5;
+  const g = GROUPS[it.g], spin = tall ? 0.1 : g.soft ? 1.0 : 0.3; // xoay mạnh làm hình vẽ 3/4 trông lơ lửng
+  it.rot = (rand() - 0.5) * spin; it.flip = rand() < 0.5;
 };
 const clumpOf = () => (playCustom ? (CUR.clump ?? 30) : 30) / 100;
 // Sức chứa ước lượng: diện tích vùng tô / (diện tích trung bình một món × 0.4) — món được đè nhau, mỗi món cần lộ ≥ 40%.
@@ -843,9 +923,11 @@ function placeItem(it, L, pick) {
 // Bot tham lam (2 thùng mở, không dùng booster): luôn nhặt món khớp thùng; không có thì nhặt món mở khoá được nhiều món có ích nhất,
 // ưu tiên nhóm sắp tới trong hàng thùng. Trả về số ô chờ tối đa đã dùng (> SLOT_FREE = thua).
 let CAPS = {};
-function simulate(items, queue) {
-  const caps = Object.fromEntries(Object.entries(CAPS).map(([g, a]) => [g, a.slice()])), gone = new Set(), q = queue.slice(), active = [];
-  let slots = [], peak = 0;
+function simulate(items, queue) { return simStats(items, queue).peak; }
+// Same bot, plus: misses = picks that had to go to the tray, free0 = items pickable straight into a box at the start.
+function simStats(items, queue, capsSrc = CAPS) {
+  const caps = Object.fromEntries(Object.entries(capsSrc).map(([g, a]) => [g, a.slice()])), gone = new Set(), q = queue.slice(), active = [];
+  let slots = [], peak = 0, misses = 0;
   const open = () => { // mở thùng mới tới khi đủ 2; món cùng nhóm đang ở ô chờ tự bay vào
     while (active.length < 2 && q.length) {
       const g = q.shift(), c = { g, left: caps[g].shift() }; active.push(c);
@@ -858,16 +940,59 @@ function simulate(items, queue) {
   const free = (it) => !gone.has(it) && it.above.every((a) => gone.has(a));
   const unlockVal = (it) => items.reduce((v, j) => v + (!gone.has(j) && j.above.includes(it) && j.above.every((a) => a === it || gone.has(a)) ? (isActive(j.g) ? 10 : 1) : 0), 0);
   const score = (it) => (isActive(it.g) ? 1000 : 0) + unlockVal(it) * 10 - q.indexOf(it.g);
+  const free0 = items.filter((it) => free(it) && isActive(it.g)).length, out = (pk) => ({ peak: pk, misses, free0, n: items.length });
   while (gone.size < items.length) {
     const cand = items.filter(free);
-    if (!cand.length) return 99;
+    if (!cand.length) return out(99);
     const it = cand.reduce((a, b) => (score(b) > score(a) ? b : a));
     gone.add(it);
     const c = active.find((x) => x.g === it.g);
     if (c) { if (--c.left === 0) { active.splice(active.indexOf(c), 1); open(); } }
-    else { slots.push(it.g); peak = Math.max(peak, slots.length); if (slots.length > SLOT_FREE) return peak; }
+    else { slots.push(it.g); misses++; peak = Math.max(peak, slots.length); if (slots.length > SLOT_FREE) return out(peak); }
   }
-  return peak;
+  return out(peak);
+}
+// ---------- Difficulty: 5 levels from how the bot fares (map unchanged, only the box row on top is reordered) ----------
+const DIFF_NAMES = ["Very easy", "Easy", "Medium", "Hard", "Very hard"];
+// score 0..1 = 55% tray peak + 35% share of picks sent to the tray (40%+ counts as max) + 10% few matching items at the start.
+// ponytail: weights/bands are a first guess; tune after play-testing.
+function diffOf(s) {
+  if (s.peak > SLOT_FREE - 1) return null; // needs every free slot (or more): not accepted
+  const v = (0.55 * s.peak) / (SLOT_FREE - 1) + 0.35 * Math.min(1, s.misses / s.n / 0.4) + 0.1 * (1 - Math.min(s.free0, 6) / 6);
+  return { level: Math.min(4, Math.floor(v * 5)), score: +v.toFixed(3), peak: s.peak, misses: s.misses, free0: s.free0 };
+}
+// Tries box orders (each box keeps its item count) for ~ms, the bot plays each; returns up to 30 orders per level.
+async function searchBoxOrders(items, queue0, caps0, ms = 1500) {
+  const cp0 = Object.fromEntries(Object.entries(caps0).map(([g, a]) => [g, a.slice()])), boxes = queue0.map((g) => ({ g, n: cp0[g].shift() }));
+  const memo = new Map(), depth = (it) => { if (!memo.has(it)) { memo.set(it, 0); memo.set(it, it.above.length ? 1 + Math.max(...it.above.map(depth)) : 0); } return memo.get(it); };
+  const gd = {}; for (const g of new Set(queue0)) { const xs = items.filter((it) => it.g === g); gd[g] = xs.reduce((a, it) => a + depth(it), 0) / (xs.length || 1); }
+  const found = [[], [], [], [], []], cache = new Map();
+  const evalOrder = (bs) => {
+    const key = bs.map((b) => b.g + ":" + b.n).join(",");
+    if (!cache.has(key)) {
+      const cp = {}; bs.forEach((b) => (cp[b.g] ||= []).push(b.n));
+      const d = diffOf(simStats(items, bs.map((b) => b.g), cp)); cache.set(key, d);
+      if (d && found[d.level].length < 30) found[d.level].push({ boxes: bs.map((b) => ({ ...b })), d });
+    }
+    return cache.get(key);
+  };
+  const shuffled = () => { const a = boxes.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  evalOrder(boxes.slice().sort((a, b) => gd[a.g] - gd[b.g])); // least buried groups first: easiest
+  evalOrder(boxes.slice().sort((a, b) => gd[b.g] - gd[a.g])); // most buried first: hardest
+  const t0 = performance.now();
+  for (let k = 1; performance.now() - t0 < ms; k++) {
+    const cur = shuffled(), want = found.findIndex((f) => !f.length);
+    if (want >= 0 && cur.length > 1) { // walk by swaps toward a level not reached yet
+      const c = (want + 0.5) / 5, dist = (d) => (d ? Math.abs(d.score - c) : 9);
+      let best = dist(evalOrder(cur));
+      for (let t = 0; t < 30; t++) {
+        const i = Math.floor(Math.random() * cur.length), j = Math.floor(Math.random() * cur.length); [cur[i], cur[j]] = [cur[j], cur[i]];
+        const v = dist(evalOrder(cur)); if (v <= best) best = v; else [cur[i], cur[j]] = [cur[j], cur[i]];
+      }
+    } else evalOrder(cur);
+    if (k % 8 === 0) await new Promise((r) => setTimeout(r));
+  }
+  return found;
 }
 
 // Sinh ngược: món của thùng cuối đặt trước (nằm đáy), thùng đầu đặt sau (nằm trên), trộn nhiễu cho đỡ lộ.
@@ -880,7 +1005,8 @@ function generateScatter(items, queue, target) {
     makePiles(items, zone, clump);
     const L = { owner: new Map(), seq: 0 }, pick = posPicker(zone, clump);
     // nhiễu tăng dần theo lần thử: càng về sau thứ tự đặt càng lệch khỏi hàng thùng → càng khó, dừng khi chạm target
-    const order = items.map((it) => [it, -qi(it.g) + rand() * (1 + a * 0.6) - (GROUPS[it.g].tall ? 0.5 : 0)]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
+    const big = Math.max(...items.map((it) => sizeOf(it.key, it.g)));
+    const order = items.map((it) => [it, -qi(it.g) + rand() * (1 + a * 0.6) - (GROUPS[it.g].tall ? 0.5 : 0) - (sizeOf(it.key, it.g) / big) * 1.2]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
     for (const it of order) placeItem(it, L, pick);
     const peak = simulate(items, queue);
     const cost = peak <= SLOT_FREE - 1 ? Math.abs(peak - target) : 100 + peak;
@@ -913,14 +1039,14 @@ function setEdit(on) {
   st.edit = on; st.paused = on;
   if (!on) st.sel = null;
   updateBar(); updateEditBar();
-  if (on) toast("Chạm chọn món, kéo để đổi chỗ (đặt đâu cũng được). Xoay/lật ở thanh trên hoặc phím Q/E/F.", 3000);
+  if (on) toast("Tap an item to select it, drag to move it (anywhere). Rotate/flip with the bar above or keys Q/E/F.", 3000);
 }
 // Sau mỗi lần sửa: tính lại món nào đè món nào, cho bot giải lại, đánh dấu layout cần Lưu.
 function commitEdit() {
   rebuildGraph(st.items); updateBlocked();
   if (st.items.every((i) => i.state === "pile")) {
-    st.peak = simulate(st.items, st.queue0);
-    if (st.peak > SLOT_FREE) toast(`Bot không giải được với ${SLOT_FREE} ô chờ`, 1600); // chỉ báo khi không giải được
+    st.peak = simulate(st.items, st.queue0); st.diff = diffOf(simStats(st.items, st.queue0));
+    if (st.peak > SLOT_FREE) toast(`Bot cannot solve it with ${SLOT_FREE} tray slots`, 1600); // chỉ báo khi không giải được
   }
   CUR.layout = layoutOf(st.items); CUR.layoutDirty = true; updateBar();
 }
@@ -928,13 +1054,14 @@ function updateEditBar() {
   const bar = $("#editbar"), it = st?.edit ? st.sel : null;
   bar.hidden = !st?.edit;
   if (bar.hidden) return;
-  bar.querySelector(".eb-name").textContent = it ? `${GROUPS[it.g].name} · ${Math.round((it.rot * 180) / PI)}° · ${Math.round((it.scale || 1) * 100)}%${it.flip ? " · lật ngang" : ""}${it.flipV ? " · lật dọc" : ""}` : "Chạm một món để chọn";
+  bar.querySelector(".eb-name").textContent = it ? `${GROUPS[it.g].name} · ${Math.round((it.rot * 180) / PI)}° · ${Math.round((it.scale || 1) * 100)}%${it.flip ? " · flipped H" : ""}${it.flipV ? " · flipped V" : ""}` : "Tap an item to select it";
   bar.querySelectorAll("button, input").forEach((b) => (b.disabled = !it));
   const deg = it ? Math.round((it.rot * 180) / PI) : 0; $("#eb-rot").value = deg; if (document.activeElement !== $("#eb-rotn")) $("#eb-rotn").value = deg;
 }
 function editSel(act) {
   const it = st?.edit && st.sel;
   if (!it || it.state !== "pile") return;
+  if (act === "del") return deleteSel(it);
   const step = (deg) => (it.rot = Math.max(-PI, Math.min(PI, it.rot + (deg * PI) / 180)));
   if (act === "rotl") step(-15);
   if (act === "rotr") step(15);
@@ -945,6 +1072,26 @@ function editSel(act) {
   if (act === "flip") it.flip = !it.flip;
   if (act === "flipv") it.flipV = !it.flipV;
   commitEdit(); updateEditBar();
+}
+// Xoá món khỏi level: nhớ số thứ tự gốc (CUR.removed) để lần tạo lại từ seed bỏ đúng món đó; thùng của nhóm bớt 1 món
+// (thùng về 0 thì bỏ luôn thùng). Dựng lại màn từ CUR rồi quay lại chế độ sửa để thùng/bot khớp số món mới.
+function deleteSel(it) {
+  if (st.items.filter((x) => x.g === it.g).length <= 1 && Object.keys(CAPS).length <= 1) { toast("Cannot delete the last item of the level"); return; }
+  CUR.removed = [...(CUR.removed || []), it.idx];
+  if (CUR.boxes) {
+    CUR.boxes = CUR.boxes.map((b) => ({ ...b })); // copy: never touch the saved level until Save
+    const bs = CUR.boxes.filter((b) => b.group === GROUPS[it.g].name), b = bs.reduce((a, x) => (x.n > a.n ? x : a), bs[0]);
+    if (b && --b.n <= 0) CUR.boxes.splice(CUR.boxes.indexOf(b), 1);
+  }
+  CUR.layout = layoutOf(st.items.filter((x) => x !== it)); CUR.layoutDirty = true;
+  start(); st.edit = st.paused = true; updateBar(); updateEditBar();
+  toast(`Deleted 1 ${GROUPS[it.g].name} item · ${st.items.length} items left (remember to Save)`, 1800);
+}
+// Thùng của nhóm g bớt 1 món (thùng nhiều món nhất); thùng còn 0 món thì bỏ thùng khỏi hàng đợi.
+function dropCap(g, queue) {
+  const a = CAPS[g]; if (!a?.length) return;
+  const j = a.indexOf(Math.max(...a)); a[j]--;
+  if (a[j] <= 0) { a.splice(j, 1); const q = queue.indexOf(g); if (q >= 0) queue.splice(q, 1); if (!a.length) delete CAPS[g]; }
 }
 // Khung chọn quanh món (toạ độ canvas): hình vuông nửa cạnh h, 4 góc kéo để zoom; núm tròn phía trên (k) kéo để xoay.
 function selRing() {
@@ -995,7 +1142,7 @@ stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
 addEventListener("keydown", (e) => {
   if (!st?.edit || !st.sel || e.target.matches?.("input, textarea, select") || e.ctrlKey || e.metaKey) return;
-  const act = { q: "rotl5", e: "rotr5", f: "flip", v: "flipv", r: "rot0" }[e.key.toLowerCase()];
+  const act = { q: "rotl5", e: "rotr5", f: "flip", v: "flipv", r: "rot0", delete: "del", backspace: "del" }[e.key.toLowerCase()];
   if (act) { e.preventDefault(); editSel(act); }
 });
 
@@ -1024,32 +1171,49 @@ function start() {
   CAPS = {}; cfg.groups.forEach((g, i) => (CAPS[g] ||= []).push(counts[i])); // sức chứa từng thùng theo nhóm (nhóm lặp = nhiều thùng)
   // ưu tiên món khác nhau trong cùng nhóm: các thùng cùng nhóm dùng chung 1 vòng xáo trộn, hết mẫu mới xáo lại và lặp
   const cyc = {}, nextKey = (g) => { const c = (cyc[g] ||= { pool: [], i: 0 }); if (c.i >= c.pool.length) { c.pool = shuffle((cfg.pools?.[g] || GROUPS[g].items).slice()); c.i = 0; } return c.pool[c.i++]; };
-  const items = cfg.groups.flatMap((g, bi) => { return Array.from({ length: counts[bi] }, () => nextKey(g)).map((key) => ({
+  let items = cfg.groups.flatMap((g, bi) => { return Array.from({ length: counts[bi] }, () => nextKey(g)).map((key) => ({
     key, g, h: hOf(key, g), file: fileOf(GROUPS[g], key, rand() < 0.5 ? "front" : "back"),
     state: "pile", jx: (rand() - 0.5) * 0.14, jz: (rand() - 0.5) * 0.14, anim: null,
   })); });
   let queue, peak = null;
   if (LAYOUT === "scatter") {
     queue = shuffle(cfg.groups.slice()); peak = generateScatter(items, queue, level === 1 && !playCustom ? 1 : 3);
+    items.forEach((it, i) => (it.idx = i));
+    const rm = playCustom && CUR.removed?.length ? new Set(CUR.removed) : null;
+    if (rm) {
+      for (const it of items) if (rm.has(it.idx)) dropCap(it.g, queue);
+      items = items.filter((it) => !rm.has(it.idx));
+      for (const o of items) o.above = o.above.filter((a) => !rm.has(a.idx));
+      rebuildGraph(items); peak = simulate(items, queue);
+    }
     if (playCustom && CUR.layout?.length === items.length) { // vị trí designer đã kéo sửa và lưu
       items.forEach((it, i) => Object.assign(it, CUR.layout[i], { pos: CUR.layout[i].pos.slice() }));
       rebuildGraph(items); peak = simulate(items, queue);
     }
   }
   else { distribute(items, spots); queue = shuffle(cfg.groups.slice()); } // giữ đúng thứ tự gọi rand cũ để level đã lưu không đổi
+  if (playCustom && CUR.boxes?.length) {
+    const bx = CUR.boxes.map((b) => ({ g: GROUPS.findIndex((x) => x.name === b.group), n: b.n })), cnt = {}, sum = {};
+    for (const it of items) cnt[it.g] = (cnt[it.g] || 0) + 1;
+    for (const b of bx) sum[b.g] = (sum[b.g] || 0) + b.n;
+    if (bx.every((b) => b.g >= 0) && Object.keys(cnt).length === Object.keys(sum).length && Object.entries(cnt).every(([g, n]) => sum[g] === n)) {
+      queue = bx.map((b) => b.g); CAPS = {}; bx.forEach((b) => (CAPS[b.g] ||= []).push(b.n)); peak = simulate(items, queue);
+    } else CUR.boxes = null; // items no longer match the saved box row: difficulty has to be set again
+  }
   st = {
     items, spots, queue, queue0: queue.slice(), caps: Object.fromEntries(Object.entries(CAPS).map(([g, a]) => [g, a.slice()])), layout: LAYOUT, peak, seq: Math.max(0, ...items.map((i) => i.seq || 0)), edit: false, boxes: [null, null, null], boxUnlocked: 2,
     slots: Array(SLOT_FREE + SLOT_LOCKED).fill(null), unlocked: SLOT_FREE,
     elapsed: 0, over: false, paused: false, total: items.length, tutorial: level === 1 && !playCustom ? 2 : 0, praise: 0,
   };
+  st.diff = playCustom && LAYOUT === "scatter" ? diffOf(simStats(items, queue)) : null;
   rand = Math.random; // booster xáo trộn về sau không cần lặp lại
-  $("#level").textContent = playCustom ? (CUR.levelId ? CUR.name : "Xem trước · " + CUR.name) : "Màn " + level;
+  $("#level").textContent = playCustom ? (CUR.levelId ? CUR.name : "Preview · " + CUR.name) : "Stage " + level;
   updateBar(); updateEditBar();
   renderSlots();
   for (let b = 0; b < 3; b++) b < st.boxUnlocked ? spawnBox(b, false) : renderLockedCrate(b);
   updateBlocked(); hud();
-  if (level === 1 && !playCustom) toast("Chạm để nhặt đồ vật phù hợp. Món bên dưới chỉ lấy được khi món phía trên đã được nhặt.", 3500);
-  else if (peak !== null && peak > SLOT_FREE && (playCustom || showOrder)) toast(`Bot không giải được với ${SLOT_FREE} ô chờ, nên Gen lại`, 2600);
+  if (level === 1 && !playCustom) toast("Tap to pick up matching items. An item underneath can only be picked once the items on top of it are gone.", 3500);
+  else if (peak !== null && peak > SLOT_FREE && (playCustom || showOrder)) toast(`Bot cannot solve it with ${SLOT_FREE} tray slots, regenerate`, 2600);
 }
 
 function stackBase(sp, i, it) {
@@ -1153,7 +1317,7 @@ stage.addEventListener("click", (ev) => {
   const e = hitTest(...toCanvas(ev.clientX, ev.clientY));
   if (!e) return;
   const it = e.it;
-  if (it.blocked) { it.anim = { type: "shake", t0: performance.now(), dur: 300 }; toast("Món này đang bị đè, nhặt món phía trên trước"); return; }
+  if (it.blocked) { it.anim = { type: "shake", t0: performance.now(), dur: 300 }; toast("This item is covered, pick the ones on top first"); return; }
   pick(it);
 });
 
@@ -1254,11 +1418,11 @@ function spawnBox(b, late) {
 function renderLockedCrate(b) {
   const el = document.createElement("button");
   el.className = "crate locked";
-  el.setAttribute("aria-label", "Xem quảng cáo để mở thêm 1 thùng");
-  el.innerHTML = `<div class="name" style="font-size:.95rem">Mở khóa</div><img class="ad" src="assets/ui/icon_ad.png" alt="">`;
+  el.setAttribute("aria-label", "Watch an ad to unlock 1 more box");
+  el.innerHTML = `<div class="name" style="font-size:.95rem">Unlock</div><img class="ad" src="assets/ui/icon_ad.png" alt="">`;
   el.addEventListener("click", () => {
     if (st.over) return;
-    st.boxUnlocked = 3; toast("Giả lập quảng cáo: mở thêm 1 thùng", 1400);
+    st.boxUnlocked = 3; toast("Ad simulated: 1 more box unlocked", 1400);
     cols[b].replaceChildren(); spawnBox(b, false);
     hud(); checkEnd();
   });
@@ -1269,8 +1433,8 @@ function renderLockedCrate(b) {
 function pullBack() {
   if (!st || st.over) return;
   const ready = st.slots.map((e, i) => [e, i]).filter(([e]) => e && e.ready).slice(-3);
-  if (!ready.length) { toast("Ô tạm đang trống"); return; }
-  toast("Giả lập quảng cáo: trả 3 món về phòng", 1400);
+  if (!ready.length) { toast("The tray is empty"); return; }
+  toast("Ad simulated: 3 items returned to the room", 1400);
   for (const [e, s] of ready) {
     const from = slotsEl.children[s].getBoundingClientRect();
     st.slots[s] = null; e.img?.remove();
@@ -1296,7 +1460,7 @@ function reshuffle() {
   if (!st || st.over || st.paused) return;
   const left = st.items.filter((i) => i.state === "pile" && !i.arriving);
   if (!left.length) return;
-  toast("Giả lập quảng cáo: xáo trộn đồ trong phòng", 1400);
+  toast("Ad simulated: room shuffled", 1400);
   if (st.layout === "scatter") {
     makePiles(left, curZone(), clumpOf());
     const L = { owner: new Map(), seq: 0 }, pick = posPicker(curZone(), clumpOf());
@@ -1313,7 +1477,7 @@ function renderSlots() {
     const el = document.createElement("button");
     el.className = "slot" + (i >= st.unlocked ? " locked" : "");
     if (i >= st.unlocked) {
-      el.setAttribute("aria-label", "Xem quảng cáo để mở thêm ô");
+      el.setAttribute("aria-label", "Watch an ad to unlock a slot");
       el.addEventListener("click", unlockSlot);
     } else { el.tabIndex = -1; if (e && e.img) el.append(e.img); }
     return el;
@@ -1323,7 +1487,7 @@ function unlockSlot() {
   if (st.over || st.unlocked >= st.slots.length) return;
   st.unlocked++;
   renderSlots();
-  toast("Giả lập quảng cáo: mở thêm 1 ô", 1400);
+  toast("Ad simulated: 1 more slot unlocked", 1400);
   if (st.paused) { st.paused = false; document.querySelectorAll(".overlay").forEach((o) => o.remove()); }
   hud();
 }
@@ -1331,10 +1495,10 @@ function checkEnd() {
   if (!st.queue.length && st.boxes.every((b) => !b)) return finish(true);
   if (st.slots.some((x, i) => !x && i < st.unlocked)) return;
   st.paused = true;
-  setTimeout(() => overlay(`<h2>Ô tạm đã đầy</h2><p>Xem quảng cáo để chơi tiếp, hoặc bỏ màn này.</p>
-    ${st.unlocked < st.slots.length ? `<button class="btn" data-act="unlock">▶ Mở thêm 1 ô</button>` : ""}
-    <button class="btn" data-act="pull">▶ Pick 3 món về phòng</button>
-    <button class="btn ghost" data-act="giveup">Chịu thua</button>`), 600);
+  setTimeout(() => overlay(`<h2>The tray is full</h2><p>Watch an ad to keep playing, or give up this stage.</p>
+    ${st.unlocked < st.slots.length ? `<button class="btn" data-act="unlock">▶ Unlock 1 more slot</button>` : ""}
+    <button class="btn" data-act="pull">▶ Pick 3 items back to the room</button>
+    <button class="btn ghost" data-act="giveup">Give up</button>`), 600);
 }
 function finish(won) {
   st.over = true;
@@ -1343,35 +1507,79 @@ function finish(won) {
     if (won) {
       const par = st.total * 3;
       const stars = secs <= par ? 3 : secs <= par * 1.6 ? 2 : 1;
-      overlay(`<h2>Phòng đã gọn gàng!</h2><div class="stars" aria-label="${stars} sao">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
-        <p>Xếp ${st.total} món trong ${fmt(secs)}</p>${!playCustom ? `<button class="btn" data-act="next">Màn tiếp</button>`
-          : !CUR.levelId ? `<button class="btn" data-act="save">Lưu vào "${esc(CUR.name)}"</button><button class="btn ghost" data-act="regen">Gen lại</button><button class="btn ghost" data-act="builder">Level Build</button>`
-          : `${nextLevel() ? `<button class="btn" data-act="nextlevel">${esc(nextLevel().name)}</button>` : ""}<button class="btn ghost" data-act="retry">Chơi lại</button><button class="btn ghost" data-act="builder">Level Build</button>`}`);
+      overlay(`<h2>Room tidied!</h2><div class="stars" aria-label="${stars} stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+        <p>Sorted ${st.total} items in ${fmt(secs)}</p>${!playCustom ? `<button class="btn" data-act="next">Next stage</button>`
+          : !CUR.levelId ? `<button class="btn" data-act="save">Save to "${esc(CUR.name)}"</button><button class="btn ghost" data-act="regen">Regenerate</button><button class="btn ghost" data-act="builder">Level Build</button>`
+          : `${nextLevel() ? `<button class="btn" data-act="nextlevel">${esc(nextLevel().name)}</button>` : ""}<button class="btn ghost" data-act="retry">Play again</button><button class="btn ghost" data-act="builder">Level Build</button>`}`);
     } else {
-      overlay(`<h2>Hết chỗ chứa đồ</h2><p>Nhặt món có thùng trước, và để ý món nào đang đè lên món bạn cần.</p>
-        <button class="btn" data-act="retry">Chơi lại</button>`);
+      overlay(`<h2>Out of space</h2><p>Pick items that have an open box first, and watch which items cover the one you need.</p>
+        <button class="btn" data-act="retry">Play again</button>`);
     }
   }, won ? 1000 : 300);
 }
 function openSettings() {
   if (!st || st.over) return;
   st.paused = true;
-  overlay(`<button class="img-btn close" data-act="close" aria-label="Đóng"><img src="assets/ui/btn_close.png" alt=""></button>
-    <h2>Cài đặt</h2>
-    <button class="btn" data-act="levels">Chọn level đã lưu (${BUILD.levels.length})</button>
+  overlay(`<button class="img-btn close" data-act="close" aria-label="Close"><img src="assets/ui/btn_close.png" alt=""></button>
+    <h2>Settings</h2>
+    <button class="btn" data-act="levels">Pick a saved level (${BUILD.levels.length})</button>
     <button class="btn ghost" data-act="builder">Level Build</button>
-    <button class="btn ghost" data-act="retry">Chơi lại ${playCustom ? "level" : "màn"} này</button>
-    <button class="btn ghost" data-act="order">${showOrder ? "Ẩn" : "Hiện"} thứ tự vẽ</button>
-    <button class="btn ghost" data-act="reset">${playCustom ? "Về chế độ màn chơi" : "Về màn 1"}</button>`);
+    <button class="btn ghost" data-act="export">⬇ Export level JSON</button>
+    <button class="btn ghost" data-act="retry">Replay this ${playCustom ? "level" : "stage"}</button>
+    <button class="btn ghost" data-act="order">${showOrder ? "Hide" : "Show"} draw order</button>
+    <button class="btn ghost" data-act="reset">${playCustom ? "Back to stage mode" : "Back to stage 1"}</button>`);
+}
+// Xuất JSON: chọn level (1 hoặc nhiều) -> tải file .json gồm cấu hình đã lưu + map đã dựng sẵn (thùng, từng món, vị trí).
+function openExport() {
+  if (st && !st.over) st.paused = true;
+  const rows = BUILD.levels.map((lv) => `<label class="lv-pick-row exp-row"><input type="checkbox" data-exp="${esc(lv.id)}"${CUR?.levelId === lv.id ? " checked" : ""}>
+      <b>${esc(lv.name)}</b><span>${qtyText(lv)} · ${esc(bgName(lv.bg))}</span></label>`).join("");
+  overlay(`<button class="img-btn close" data-act="close" aria-label="Close"><img src="assets/ui/btn_close.png" alt=""></button>
+    <h2>Export JSON</h2>
+    ${rows ? `<div class="lv-pick">${rows}</div><div class="lv-act"><button class="btn small ghost" data-act="exp-all">Select all</button><button class="btn small ghost" data-act="exp-none">Clear all</button></div>
+    <button class="btn" data-act="exp-go">⬇ Download JSON</button>` : `<p>No saved levels yet.</p>`}`);
+}
+// Dựng lại từng level đã chọn (đúng seed + vị trí đã sửa + món đã xoá) để lấy map thật, rồi quay về level đang chơi.
+async function exportLevels(ids) {
+  const prev = playCustom ? CUR : null, out = [];
+  for (const id of ids) {
+    const lv = BUILD.levels.find((l) => l.id === id); if (!lv) continue;
+    await playMap({ ...lv, levelId: lv.id, editingId: lv.id });
+    const caps = Object.fromEntries(Object.entries(CAPS).map(([g, a]) => [g, a.slice()]));
+    // background frame = the (cropped) image the map is laid on; items also get their drawn box in its pixels
+    const o = bgOptions().find((b) => b.id === lv.bg) || {}, R = o.src && imgRect(o), fw = o.size?.[0] ?? BG_IMG?.naturalWidth, fh = o.size?.[1] ?? BG_IMG?.naturalHeight;
+    const toFrame = (x, y) => { const [lx, ly] = screenToLayout(x, y); return [((lx - R.lx) / R.iw) * fw, ((ly - R.ly) / R.ih) * fh]; }, fpx = R ? (LK / view.k) * (fw / R.iw) : 0;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    // one format only: the built map (no editor config, no image data)
+    out.push({
+      id: lv.id, name: lv.name,
+      background: { id: lv.bg, name: bgName(lv.bg), file: o.file || null, frame: R ? { w: fw, h: fh } : null, crop: BUILD.bgCrop?.[lv.bg] || null },
+      boxes: st.queue0.map((g) => ({ group: GROUPS[g].name, count: caps[g].shift() })), // thứ tự thùng xuất hiện
+      items: st.items.map((it, i) => ({
+        i, key: it.key, group: GROUPS[it.g].name, file: it.file, cm: cmOf(it.key, it.g), size: +sizeOf(it.key, it.g).toFixed(3),
+        pos: it.pos.map((v) => +v.toFixed(4)), rot: +(it.rot || 0).toFixed(4), flip: !!it.flip, flipV: !!it.flipV, scale: it.scale || 1, seq: it.seq,
+        above: (it.above || []).map((a) => st.items.indexOf(a)).filter((j) => j >= 0), // các món đè lên món này
+        frame: R ? (() => { const r = placeOf({ it }, Infinity), [x, y] = toFrame(r.cx, r.cy); return { x: r1(x), y: r1(y), w: r1(r.w * fpx), h: r1(r.h * fpx) }; })() : null,
+      })),
+      botPeak: st.peak,
+      difficulty: st.diff ? { level: st.diff.level + 1, name: DIFF_NAMES[st.diff.level], score: st.diff.score, trayPeak: st.diff.peak, picksToTray: st.diff.misses, pickableAtStart: st.diff.free0, boxOrder: lv.boxes?.length ? "designer" : "random" } : null,
+    });
+  }
+  if (prev) await playMap(prev); else { playCustom = false; CUR = null; await applyBg("room:cream"); start(); }
+  const blob = new Blob([JSON.stringify({ game: "Room Tidy Pack", exportedAt: new Date().toISOString(), levels: out }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = out.length === 1 ? `${out[0].name.replace(/\s+/g, "_")}.json` : `levels_${out.length}.json`;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast(`Exported ${out.length} level(s)`);
 }
 // Danh sách level đã lưu (từ Level Build): chạm để chơi ngay. Level đang chơi được tô nổi.
 function openLevelPicker() {
   if (st && !st.over) st.paused = true;
   const rows = BUILD.levels.map((lv) => `<button class="lv-pick-row${CUR?.levelId === lv.id ? " cur" : ""}" data-act="pick-lv" data-id="${lv.id}">
-      <b>${esc(lv.name)}</b><span>${qtyText(lv)} · ${esc(bgName(lv.bg))}${lv.layout ? " · đã sửa tay" : ""}</span></button>`).join("");
-  overlay(`<button class="img-btn close" data-act="close" aria-label="Đóng"><img src="assets/ui/btn_close.png" alt=""></button>
-    <h2>Chọn level</h2>
-    ${rows ? `<div class="lv-pick">${rows}</div>` : `<p>Chưa có level nào. Vào Level Build, Gen map rồi Lưu.</p>`}
+      <b>${esc(lv.name)}</b><span>${qtyText(lv)} · ${esc(bgName(lv.bg))}${lv.layout ? " · hand-edited" : ""}${lv.difficulty ? " · " + DIFF_NAMES[lv.difficulty.level] : ""}</span></button>`).join("");
+  overlay(`<button class="img-btn close" data-act="close" aria-label="Close"><img src="assets/ui/btn_close.png" alt=""></button>
+    <h2>Pick level</h2>
+    ${rows ? `<div class="lv-pick">${rows}</div>` : `<p>No levels yet. Open Level Build, generate a map, then Save.</p>`}
     <button class="btn ghost" data-act="builder">Level Build</button>`);
 }
 function overlay(html) {
@@ -1383,7 +1591,15 @@ function overlay(html) {
     const actEl = e.target.closest("[data-act]"), act = actEl?.dataset.act;
     const resume = () => { st.paused = false; o.remove(); };
     if (act === "levels") return openLevelPicker();
+    if (act === "export") return openExport();
+    if (act === "exp-all" || act === "exp-none") o.querySelectorAll("[data-exp]").forEach((c) => (c.checked = act === "exp-all"));
+    if (act === "exp-go") {
+      const ids = [...o.querySelectorAll("[data-exp]:checked")].map((c) => c.dataset.exp);
+      if (!ids.length) return toast("Select at least 1 level");
+      o.remove(); toast("Building levels for export…", 4000); exportLevels(ids); return;
+    }
     if (act === "pick-lv") return playLevel(actEl.dataset.id);
+    if (act === "diff-set") { o.remove(); return applyDifficulty(+actEl.dataset.l); }
     if (act === "unlock") unlockSlot();
     if (act === "pull") pullBack();
     if (act === "giveup") { o.remove(); finish(false); }
@@ -1452,7 +1668,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const randomSeed = () => Math.floor(Math.random() * 90000) + 10000;
 function saveBuild() {
   try { localStorage.setItem("roomtidy.build", JSON.stringify(BUILD)); }
-  catch (e) { toast("Bộ nhớ trình duyệt đầy: cấu hình chỉ giữ trong phiên này"); }
+  catch (e) { toast("Browser storage is full: settings are kept for this session only"); }
 }
 function addCustomItem(groupName, key, src) {
   let gi = GROUPS.findIndex((g) => g.name === groupName);
@@ -1460,40 +1676,44 @@ function addCustomItem(groupName, key, src) {
   GROUPS[gi].items.push(key); CUSTOM_SRC[key] = src;
   return gi;
 }
+// ponytail: renames from the Vietnamese -> English pass (2026-12-01); drop once every saved build has been opened once.
+const RENAMED = {"kitchen_may_xay_sinh_to":"Kitchen_item_1","kitchen_may_nuong_banh_mi":"Kitchen_item_2","kitchen_may_danh_trung_de_ban":"Kitchen_item_3","kitchen_may_pha_ca_phe":"Kitchen_item_4","kitchen_am_dun_nuoc":"Kitchen_item_5","kitchen_noi_com_dien":"Kitchen_item_6","kitchen_noi_nau_cham":"Kitchen_item_7","kitchen_noi_ap_suat":"Kitchen_item_8","kitchen_lo_vi_song":"Kitchen_item_9","kitchen_lo_nuong":"Kitchen_item_10","kitchen_chao_ran":"Kitchen_item_11","kitchen_noi_tay_cam":"Kitchen_item_12","kitchen_noi_hai_quai":"Kitchen_item_13","kitchen_chao_wok":"Kitchen_item_14","kitchen_chao_nuong":"Kitchen_item_15","kitchen_dao_bep":"Kitchen_item_16","kitchen_thot_go":"Kitchen_item_17","kitchen_cay_can_bot":"Kitchen_item_18","kitchen_phoi_long":"Kitchen_item_19","kitchen_xeng_lat_co_khe":"Kitchen_item_20","veg_tao":"Veggie_Fruit_1","veg_ca_rot":"Veggie_Fruit_2","veg_ca_chua":"Veggie_Fruit_3","veg_bong_cai_xanh":"Veggie_Fruit_4","veg_ca_tim":"Veggie_Fruit_5","veg_chanh_vang":"Veggie_Fruit_6","veg_ot_chuong_do":"Veggie_Fruit_7","veg_khoai_tay":"Veggie_Fruit_8","veg_hanh_tay":"Veggie_Fruit_9","veg_dua_leo":"Veggie_Fruit_10","veg_le":"Veggie_Fruit_11","veg_chuoi":"Veggie_Fruit_12","veg_dao":"Veggie_Fruit_13","veg_cam":"Veggie_Fruit_14","veg_xa_lach":"Veggie_Fruit_15","veg_bo":"Veggie_Fruit_16","veg_bi_do":"Veggie_Fruit_17","veg_bap_cai_tim":"Veggie_Fruit_18","veg_dau_tay":"Veggie_Fruit_19","veg_bap":"Veggie_Fruit_20","veg2_rau_muong":"Veggie_Fruit_21","veg2_rau_cai_bo_xoi":"Veggie_Fruit_22","veg2_rau_cai_xanh":"Veggie_Fruit_23","veg2_cai_thia":"Veggie_Fruit_24","veg2_bap_cai":"Veggie_Fruit_25","veg2_cai_thao":"Veggie_Fruit_26","veg2_bong_cai_xanh":"Veggie_Fruit_27","veg2_ca_rot":"Veggie_Fruit_28","veg2_khoai_tay":"Veggie_Fruit_29","veg2_khoai_lang":"Veggie_Fruit_30","veg2_cu_cai_trang":"Veggie_Fruit_31","veg2_su_hao":"Veggie_Fruit_32","veg2_bi_do":"Veggie_Fruit_33","veg2_bi_dao":"Veggie_Fruit_34","veg2_muop":"Veggie_Fruit_35","veg2_kho_qua":"Veggie_Fruit_36","veg2_ca_tim":"Veggie_Fruit_37","veg2_ca_chua":"Veggie_Fruit_38","veg2_dua_leo":"Veggie_Fruit_39","veg2_dau_que":"Veggie_Fruit_40","clothes_01_ao_thun_xanh_ngoc_vat_ban":"Clothing_1","clothes_02_quan_jeans_xanh_xam_vat_sofa":"Clothing_2","clothes_02_quan_jeans_xanh_xam":"Clothing_3","clothes_03_ao_len_vang_mu_tat_vat_sofa":"Clothing_4","clothes_03_ao_len_vang_mu_tat":"Clothing_5","clothes_04_ao_so_mi_caro_do_gach_vat_ban":"Clothing_6","clothes_04_ao_so_mi_caro_do_gach":"Clothing_7","clothes_06_ao_hoodie_xanh_reu_vat_sofa":"Clothing_8","clothes_06_ao_hoodie_xanh_reu":"Clothing_9","clothes_07_ao_khoac_denim_xanh_bac_vat_sofa":"Clothing_10","clothes_07_ao_khoac_denim_xanh_bac":"Clothing_11","clothes_08_vay_xep_ly_nau_do_vat_ban":"Clothing_12","clothes_11_quan_dai_xam_tu_bo_truoc":"Clothing_13","clothes_11_quan_dai_xam_vat_sofa_tu_bo_truoc":"Clothing_14","clothes_12_ao_cardigan_kem_vat_sofa_tu_bo_truoc":"Clothing_15","clothes_12_ao_len_xanh_kem_tu_bo_truoc":"Clothing_16","clothes_13_ao_khoac_denim_tu_bo_truoc":"Clothing_17","clothes_13_ao_so_mi_caro_vat_sofa_tu_bo_truoc":"Clothing_18","clothes_14_quan_short_vang_nhat_tu_bo_truoc":"Clothing_19","clothes_15_ao_khoac_oliu_tu_bo_truoc":"Clothing_20","Sách vở":"Books","Dụng cụ học tập":"Stationery","Kính mắt":"Glasses","Cặp da":"Briefcases","Ba lô":"Backpacks","Chổi":"Brooms","Đàn guitar":"Guitars","Cốc":"Cups","Đồ bếp":"Kitchenware","Rau củ quả":"Produce","Đồ điện tử":"Electronics","Thú bông":"Plushies","Dép":"Slippers","Xe đồ chơi":"Toy Vehicles","Quần áo":"Clothes","Sàn":"Floor","Mặt bàn / ghế":"Table / chair","Kệ":"Shelf","Thảm":"Rug","Giường / sofa / ghế":"Bed / sofa / chair","Mặt bàn / tủ":"Table / cabinet top","Kệ / bậu cửa":"Shelf / windowsill","Chân tường (đồ dài)":"Wall base (tall items)","Màu 1":"Color 1","Màu 2":"Color 2","Màu 3":"Color 3","Màu 4":"Color 4","Màu 5":"Color 5","Màu 6":"Color 6","book_travel_notebook":"Textbooks_1","book_hardcover_book":"Textbooks_2","book_pocket_journal":"Textbooks_3","book_wrap_journal":"Textbooks_4","book_sketchbook":"Textbooks_5","book_ring_binder":"Textbooks_6","book_textbook":"Textbooks_7","book_personal_diary":"Textbooks_8","book_flip_notepad":"Textbooks_9","study_abacus":"Study_Item_1","study_calculator":"Study_Item_2","study_compass":"Study_Item_3","study_eraser":"Study_Item_4","study_graph_notebook":"Study_Item_5","study_pencil":"Study_Item_6","study_protractor":"Study_Item_7","study_ruler":"Study_Item_8","study_set_square":"Study_Item_9","study_sharpener":"Study_Item_10","glasses_01":"Glasses_1","glasses_02":"Glasses_2","glasses_03":"Glasses_3","glasses_04":"Glasses_4","glasses_05":"Glasses_5","glasses_06":"Glasses_6","briefcase_01":"Briefcase_1","briefcase_02":"Briefcase_2","briefcase_03":"Briefcase_3","briefcase_04":"Briefcase_4","briefcase_05":"Briefcase_5","briefcase_06":"Briefcase_6","briefcase_07":"Briefcase_7","briefcase_08":"Briefcase_8","briefcase_09":"Briefcase_9","briefcase_10":"Briefcase_10","backpack_bunny_pink":"Back_pack_1","backpack_camera_slate":"Back_pack_2","backpack_dino_sage":"Back_pack_3","backpack_hiking_green":"Back_pack_4","backpack_leather_cognac":"Back_pack_5","backpack_retro_teal":"Back_pack_6","backpack_school_blue":"Back_pack_7","backpack_starry_plum":"Back_pack_8","backpack_wicker_picnic":"Back_pack_9","backpack_drawstring":"Back_pack_10","broom_angled":"Broom_1","broom_besom":"Broom_2","broom_ceiling":"Broom_3","broom_coconut":"Broom_4","broom_dustpan_set":"Broom_5","broom_mini":"Broom_6","broom_push":"Broom_7","broom_rubber":"Broom_8","broom_straw":"Broom_9","broom_whisk":"Broom_10","guitar_01":"Guitar_1","guitar_02":"Guitar_2","guitar_03":"Guitar_3","guitar_04":"Guitar_4","guitar_05":"Guitar_5","guitar_06":"Guitar_6","guitar_07":"Guitar_7","cup_cat_mug_sage":"Cup_1","cup_enamel_camp_mug":"Cup_2","cup_espresso_terracotta":"Cup_3","cup_glass_latte_holder":"Cup_4","cup_mug_cobalt_dots":"Cup_5","cup_paper_coffee_cup":"Cup_6","cup_tankard_oak":"Cup_7","cup_teacup_rose_saucer":"Cup_8","cup_travel_tumbler_mauve":"Cup_9","cup_yunomi_speckled":"Cup_10","kitchen_blender":"Kitchen_item_1","kitchen_toaster":"Kitchen_item_2","kitchen_stand_mixer":"Kitchen_item_3","kitchen_coffee_maker":"Kitchen_item_4","kitchen_kettle":"Kitchen_item_5","kitchen_rice_cooker":"Kitchen_item_6","kitchen_slow_cooker":"Kitchen_item_7","kitchen_pressure_cooker":"Kitchen_item_8","kitchen_microwave":"Kitchen_item_9","kitchen_oven":"Kitchen_item_10","kitchen_frying_pan":"Kitchen_item_11","kitchen_saucepan":"Kitchen_item_12","kitchen_stock_pot":"Kitchen_item_13","kitchen_wok":"Kitchen_item_14","kitchen_grill_pan":"Kitchen_item_15","kitchen_chef_knife":"Kitchen_item_16","kitchen_cutting_board":"Kitchen_item_17","kitchen_rolling_pin":"Kitchen_item_18","kitchen_whisk":"Kitchen_item_19","kitchen_slotted_spatula":"Kitchen_item_20","veg_apple":"Veggie_Fruit_1","veg_carrot":"Veggie_Fruit_2","veg_tomato":"Veggie_Fruit_3","veg_broccoli":"Veggie_Fruit_4","veg_eggplant":"Veggie_Fruit_5","veg_lemon":"Veggie_Fruit_6","veg_red_bell_pepper":"Veggie_Fruit_7","veg_potato":"Veggie_Fruit_8","veg_onion":"Veggie_Fruit_9","veg_cucumber":"Veggie_Fruit_10","veg_pear":"Veggie_Fruit_11","veg_banana":"Veggie_Fruit_12","veg_peach":"Veggie_Fruit_13","veg_orange":"Veggie_Fruit_14","veg_lettuce":"Veggie_Fruit_15","veg_avocado":"Veggie_Fruit_16","veg_pumpkin":"Veggie_Fruit_17","veg_red_cabbage":"Veggie_Fruit_18","veg_strawberry":"Veggie_Fruit_19","veg_corn":"Veggie_Fruit_20","veg2_water_spinach":"Veggie_Fruit_21","veg2_spinach":"Veggie_Fruit_22","veg2_mustard_greens":"Veggie_Fruit_23","veg2_bok_choy":"Veggie_Fruit_24","veg2_cabbage":"Veggie_Fruit_25","veg2_napa_cabbage":"Veggie_Fruit_26","veg2_broccoli":"Veggie_Fruit_27","veg2_carrot":"Veggie_Fruit_28","veg2_potato":"Veggie_Fruit_29","veg2_sweet_potato":"Veggie_Fruit_30","veg2_daikon":"Veggie_Fruit_31","veg2_kohlrabi":"Veggie_Fruit_32","veg2_pumpkin":"Veggie_Fruit_33","veg2_winter_melon":"Veggie_Fruit_34","veg2_luffa":"Veggie_Fruit_35","veg2_bitter_melon":"Veggie_Fruit_36","veg2_eggplant":"Veggie_Fruit_37","veg2_tomato":"Veggie_Fruit_38","veg2_cucumber":"Veggie_Fruit_39","veg2_green_beans":"Veggie_Fruit_40","device_speaker":"Electronic_device_1","device_tablet":"Electronic_device_2","device_smartphone":"Electronic_device_3","device_monitor":"Electronic_device_4","device_pc_case":"Electronic_device_5","device_headphones":"Electronic_device_6","device_printer":"Electronic_device_7","device_projector":"Electronic_device_8","device_mp3_player":"Electronic_device_9","device_laptop":"Electronic_device_10","plush_classic_bear":"Plush_1","plush_bow_bear":"Plush_2","plush_sleeping_bear":"Plush_3","plush_overalls_bear":"Plush_4","plush_patchwork_bear":"Plush_5","plush_bedtime_bear":"Plush_6","plush_heart_bear":"Plush_7","plush_vest_bear":"Plush_8","plush_floppy_ear_plush":"Plush_9","plush_winter_bear":"Plush_10","slipper_bow_slides":"Slippers_1","slipper_bunny_slippers":"Slippers_2","slipper_floral_flip_flops":"Slippers_3","slipper_woven_slides":"Slippers_4","slipper_cross_strap":"Slippers_5","slipper_sport_slides":"Slippers_6","slipper_cat_slippers":"Slippers_7","slipper_quilted_slippers":"Slippers_8","slipper_clogs":"Slippers_9","slipper_winter_booties":"Slippers_10","vehicle_wooden_train":"Vehicles_1","vehicle_steam_train":"Vehicles_2","vehicle_passenger_train":"Vehicles_3","vehicle_cargo_train":"Vehicles_4","vehicle_bullet_train":"Vehicles_5","vehicle_compact_car":"Vehicles_6","vehicle_vintage_car":"Vehicles_7","vehicle_offroad_jeep":"Vehicles_8","vehicle_pickup_truck":"Vehicles_9","vehicle_race_car":"Vehicles_10","clothes_01_teal_tshirt_table_drape":"Clothing_1","clothes_02_grey_jeans_sofa_drape":"Clothing_2","clothes_02_grey_jeans":"Clothing_3","clothes_03_mustard_sweater_sofa_drape":"Clothing_4","clothes_03_mustard_sweater":"Clothing_5","clothes_04_brick_plaid_shirt_table_drape":"Clothing_6","clothes_04_brick_plaid_shirt":"Clothing_7","clothes_06_moss_hoodie_sofa_drape":"Clothing_8","clothes_06_moss_hoodie":"Clothing_9","clothes_07_faded_denim_jacket_sofa_drape":"Clothing_10","clothes_07_faded_denim_jacket":"Clothing_11","clothes_08_rust_pleated_skirt_table_drape":"Clothing_12","clothes_11_grey_trousers":"Clothing_13","clothes_11_grey_trousers_sofa_drape":"Clothing_14","clothes_12_cream_cardigan_sofa_drape":"Clothing_15","clothes_12_blue_cream_sweater":"Clothing_16","clothes_13_denim_jacket":"Clothing_17","clothes_13_plaid_shirt_sofa_drape":"Clothing_18","clothes_14_pale_yellow_shorts":"Clothing_19","clothes_15_olive_jacket":"Clothing_20"};
+const migrateNames = (raw) => raw && raw.replace(/"([^"\\]*)"/g, (m, v) => (RENAMED[v] ? `"${RENAMED[v]}"` : m))
+  .replace(/img:bg(\d\d)(?!\d)/g, (m, d) => "img:Background_" + +d); // pack backgrounds bg01.. -> Background_1.. (also inside zone keys "Level N|img:bgNN")
 function loadBuild() {
-  try { Object.assign(BUILD, JSON.parse(localStorage.getItem("roomtidy.build")) || {}); } catch (e) {}
+  try { Object.assign(BUILD, JSON.parse(migrateNames(localStorage.getItem("roomtidy.build"))) || {}); } catch (e) {}
   BUILD.sizes ||= {}; BUILD.zones ||= {};
   for (const c of BUILD.custom) addCustomItem(c.group, c.key, c.src);
 }
-const BG_PACK = [["bg01", "Level 1 Study room"], ["bg02", "Level 2 kitchen"], ["bg03", "Level 3 Bed Room"], ["bg04", "Level 4 Living room"], ["bg05", "Level 5 Living room"], ["bg06", "Level 6"], ["bg07", "Level 7"], ["bg08", "37_Rajasthani_Bedroom_Draft"], ["bg09", "download"], ["bg10", "image 1008"], ["bg11", "image 1009"], ["bg12", "image 1010"], ["bg13", "Nền 13"], ["bg14", "Nền 14"], ["bg15", "Nền 15"], ["bg16", "Nền 16"], ["bg17", "Nền 17"], ["bg18", "Nền 18"], ["bg19", "Nền 19"], ["bg20", "Nền 20"], ["bg21", "Nền 21"], ["bg22", "Nền 22"], ["bg23", "Nền 23"], ["bg24", "Nền 24"], ["bg25", "Nền 25"], ["bg26", "Nền 26"], ["bg27", "Nền 27"], ["bg28", "Nền 28"], ["bg29", "Nền 29"], ["bg30", "Nền 30"], ["bg31", "Nền 31"], ["bg32", "Nền 32"], ["bg33", "Nền 33"], ["bg34", "Nền 34"], ["bg35", "Nền 35"], ["bg36", "Nền 36"], ["bg37", "Nền 37"], ["bg38", "Nền 38"], ["bg39", "Nền 39"], ["bg40", "Nền 40"], ["bg41", "Nền 41"], ["bg42", "Nền 42"], ["bg43", "Nền 43"], ["bg44", "Nền 44"], ["bg45", "Nền 45"], ["bg46", "Nền 46"], ["bg47", "Nền 47"], ["bg48", "Nền 48"], ["bg49", "Nền 49"], ["bg50", "Nền 50"], ["bg51", "Nền 51"], ["bg52", "Nền 52"], ["bg53", "Nền 53"], ["bg54", "Nền 54"], ["bg55", "Nền 55"], ["bg56", "Nền 56"], ["bg57", "Nền 57"], ["bg58", "Nền 58"], ["bg59", "Nền 59"], ["bg60", "Nền 60"], ["bg61", "Nền 61"], ["bg62", "Nền 62"], ["bg63", "Nền 63"], ["bg64", "Nền 64"], ["bg65", "Nền 65"]]; // 65 nền từ Background.zip (.forge/bg_pack.json); chưa có đa giác sàn
+const BG_PACK = range(1, 65).map((n) => ["Background_" + n, "Background_" + n]); // file pack/Background_<n>.jpg, id img:Background_<n> // 65 nền từ Background.zip (.forge/bg_pack.json); chưa có đa giác sàn
 function bgOptions() {
   return [
     ...Object.entries(THEMES).map(([id, t]) => ({ id: "room:" + id, name: t.name, swatch: `linear-gradient(160deg, ${t.wall} 0 48%, ${t.wall2} 48% 58%, ${t.floor} 58% 82%, ${t.rug} 82%)` })),
-    { id: "img:loading", name: "Gác mái (ảnh loading)", src: "assets/ui/bg_loading.jpg" },
+    { id: "img:loading", name: "Attic (loading image)", file: "bg_loading.jpg", src: "assets/ui/bg_loading.jpg" },
     // floor / holes: đa giác [x,y,...] theo px ảnh — sàn để rải đồ, trừ chân đồ nội thất
-    { id: "img:kitchen", name: "Nhà bếp", src: "assets/bg/kitchen_v3.jpg", size: [1182, 1280],
+    { id: "img:kitchen", name: "Kitchen", file: "kitchen_v3.jpg", src: "assets/bg/kitchen_v3.jpg", size: [1182, 1280],
       floor: [[0, 1156, 175, 1060, 265, 1060, 555, 905, 645, 935, 775, 960, 855, 1050, 1006, 1075, 1182, 1162, 1182, 1220, 0, 1220]],
       holes: [[405, 975, 575, 880, 805, 980, 795, 1180, 675, 1240, 425, 1150]] },
-    { id: "img:study", name: "Góc học tập", src: "assets/bg/study_corner_v3.jpg", size: [1182, 1280],
+    { id: "img:study", name: "Study corner", file: "study_corner_v3.jpg", src: "assets/bg/study_corner_v3.jpg", size: [1182, 1280],
       floor: [[188, 1255, 508, 1060, 1112, 1255]],
       holes: [[626, 872, 869, 872, 869, 1213, 626, 1213], [380, 964, 563, 964, 563, 1213, 380, 1213], [236, 1055, 475, 1055, 475, 1280, 236, 1280]] },
-    { id: "img:living", name: "Phòng khách", src: "assets/bg/living_room_v3.jpg", size: [1182, 1280],
+    { id: "img:living", name: "Living room", file: "living_room_v3.jpg", src: "assets/bg/living_room_v3.jpg", size: [1182, 1280],
       floor: [[0, 1069, 175, 990, 555, 820, 595, 860, 875, 980, 1007, 1000, 1182, 1096, 1182, 1220, 0, 1220]],
       holes: [[415, 960, 575, 895, 730, 960, 730, 1100, 575, 1160, 415, 1100]] },
-    { id: "img:japanese", name: "Phòng kiểu Nhật", src: "assets/bg/japanese_room_v3.jpg", size: [1182, 1280],
+    { id: "img:japanese", name: "Japanese room", file: "japanese_room_v3.jpg", src: "assets/bg/japanese_room_v3.jpg", size: [1182, 1280],
       floor: [[0, 1086, 175, 990, 505, 830, 595, 840, 895, 980, 1007, 960, 1182, 1048, 1182, 1220, 0, 1220]],
       holes: [[405, 1010, 565, 895, 740, 1000, 735, 1060, 585, 1185, 405, 1090]] },
     // ponytail: 3 nền dưới chưa mở rộng 1182x1280 + 380px tường; đa giác sàn ước lượng bằng mắt
-    { id: "img:jliving", name: "Phòng khách Nhật", src: "assets/bg/japanese_living.jpg", size: [1214, 1295],
+    { id: "img:jliving", name: "Japanese living room", file: "japanese_living.jpg", src: "assets/bg/japanese_living.jpg", size: [1214, 1295],
       floor: [[0, 900, 300, 760, 520, 640, 1030, 710, 1214, 760, 1214, 1295, 0, 1295]],
       holes: [[410, 780, 860, 780, 860, 980, 410, 980], [100, 600, 450, 600, 450, 880, 100, 880], [30, 760, 210, 760, 210, 930, 30, 930], [1060, 1080, 1214, 1080, 1214, 1295, 1060, 1295]] },
-    { id: "img:navykitchen", name: "Bếp xanh navy", src: "assets/bg/navy_kitchen.jpg", size: [1214, 1295],
+    { id: "img:navykitchen", name: "Navy kitchen", file: "navy_kitchen.jpg", src: "assets/bg/navy_kitchen.jpg", size: [1214, 1295],
       floor: [[180, 1080, 350, 875, 930, 875, 1060, 1010, 1214, 1240, 1214, 1295, 0, 1295, 0, 1270]] },
-    { id: "img:bedroom", name: "Phòng ngủ", src: "assets/bg/bedroom.jpg", size: [1215, 1295],
+    { id: "img:bedroom", name: "Bedroom", file: "bedroom.jpg", src: "assets/bg/bedroom.jpg", size: [1215, 1295],
       floor: [[0, 780, 560, 480, 1000, 560, 1214, 780, 1214, 1295, 0, 1295]],
       holes: [[100, 470, 780, 470, 780, 940, 100, 940], [450, 700, 830, 700, 830, 1000, 450, 1000], [670, 420, 930, 420, 930, 650, 670, 650], [1010, 150, 1214, 150, 1214, 780, 1010, 780], [0, 1010, 170, 1010, 170, 1295, 0, 1295], [960, 980, 1214, 980, 1214, 1295, 960, 1295]] },
-    ...BG_PACK.map(([n, name]) => ({ id: "img:" + n, name, src: `assets/bg/pack/${n}.jpg` })),
-    ...(BUILD.customBg ? [{ id: "img:custom", name: "Ảnh đã tải lên", src: BUILD.customBg }] : []),
+    ...BG_PACK.map(([n, name]) => ({ id: "img:" + n, name, file: n + ".jpg", src: `assets/bg/pack/${n}.jpg` })),
+    ...(BUILD.customBg ? [{ id: "img:custom", name: "Uploaded image", src: BUILD.customBg }] : []),
   ].map(withCrop);
 }
 // Khung đã zoom/cắt (BUILD.bgCrop[id] = {x,y,w,h} px ảnh gốc) -> nền 1182x1280; đa giác sàn đổi theo khung.
@@ -1502,6 +1722,11 @@ function withCrop(o) {
   const c = BUILD.bgCrop?.[o.id]; if (!c || !o.src) return o;
   const k = CROP_W / c.w, tf = (ps) => ps?.map((p) => p.map((v, i) => clamp((i % 2 ? v - c.y : v - c.x) * k, 0, i % 2 ? CROP_H : CROP_W))); // kẹp trong khung: sàn tràn ra ngoài làm ảnh bị thu/lệch
   return { ...o, crop: c, screen: c.screen, size: [CROP_W, CROP_H], floor: tf(o.floor), holes: tf(o.holes) };
+}
+// Khung rộng hơn ảnh (zoom nhỏ để mở rộng tranh): phần thiếu lấp bằng chính ảnh phóng to + làm mờ.
+function coverBlur(g, img, x, y, w, h) {
+  const k = Math.max(w / img.naturalWidth, h / img.naturalHeight); g.save(); g.filter = "blur(24px)";
+  g.drawImage(img, x + (w - img.naturalWidth * k) / 2, y + (h - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k); g.restore();
 }
 // Đổi background; trả về Promise xong khi ảnh nền (nếu có) đã tải.
 function applyBg(id) {
@@ -1512,14 +1737,15 @@ function applyBg(id) {
   return new Promise((res) => { img.onload = img.onerror = () => {
     if (o.crop && img.naturalWidth) { // vẽ phần đã cắt ra canvas, dùng thay ảnh gốc
       const cv = document.createElement("canvas"); cv.width = CROP_W; cv.height = CROP_H;
-      cv.getContext("2d").drawImage(img, o.crop.x, o.crop.y, o.crop.w, o.crop.h, 0, 0, CROP_W, CROP_H);
+      const g2 = cv.getContext("2d"), k = CROP_W / o.crop.w; coverBlur(g2, img, 0, 0, CROP_W, CROP_H);
+      g2.drawImage(img, -o.crop.x * k, -o.crop.y * k, img.naturalWidth * k, img.naturalHeight * k);
       cv.naturalWidth = CROP_W; cv.naturalHeight = CROP_H; if (BG_IMG === img) BG_IMG = cv;
     }
     if (W) drawBackground(); res(); }; img.src = o.src; });
 }
 
 function loadImageFile(file) {
-  return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => rej(new Error("Không đọc được ảnh " + file.name)); im.src = u; });
+  return new Promise((res, rej) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { URL.revokeObjectURL(u); res(im); }; im.onerror = () => rej(new Error("Cannot read image " + file.name)); im.src = u; });
 }
 // Ảnh đồ vật tải lên: thu nhỏ 256px, nếu nền đặc thì tách nền trắng (loang từ mép), cắt sát nội dung.
 async function processUpload(file) {
@@ -1542,7 +1768,7 @@ async function processUpload(file) {
   }
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  if (x1 < 0) throw new Error(file.name + " không có nội dung sau khi tách nền");
+  if (x1 < 0) throw new Error(file.name + " is empty after background removal");
   const out = mkCanvas(x1 - x0 + 1, y1 - y0 + 1);
   out.getContext("2d").drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
   return out.toDataURL("image/png");
@@ -1563,10 +1789,10 @@ function builderSummary() {
     const rows = groupQty(BUILD), sum = rows.reduce((s, [, k]) => s + fitTotal(k, A, B), 0), boxes = rows.reduce((s, [, k]) => { const t = fitTotal(k, A, B); return s + Math.ceil(t / B); }, 0);
     const pct = GROUPS.reduce((s, g, gi) => s + (enabledItems(gi).length ? BUILD.byGroup?.[g.name] || 0 : 0), 0);
     const list = rows.map(([gi, k]) => `${esc(GROUPS[gi].name)} ${fitTotal(k, A, B)}` + (fitTotal(k, A, B) !== k ? ` (⚙ ${k}→${fitTotal(k, A, B)})` : "")).join(", ");
-    return `Tổng % = ${pct}% · <b>${sum} món</b> · ${rows.length} nhóm · ít nhất ${boxes} thùng` + (list ? `<br>${list}` : "") + (sum !== BUILD.total ? `<br>⚙ Tổng tự chỉnh ${BUILD.total} → ${sum} để mỗi nhóm chia đủ ${A}–${B} món/thùng` : "") + ` · vùng đặt đồ chứa được ~${cap} món` + (sum > cap ? " ⚠ quá chật" : "");
+    return `Total % = ${pct}% · <b>${sum} items</b> · ${rows.length} groups · at least ${boxes} boxes` + (list ? `<br>${list}` : "") + (sum !== BUILD.total ? `<br>⚙ Total auto-adjusted ${BUILD.total} → ${sum} so every group splits into ${A}–${B} items/box` : "") + ` · placement area fits ~${cap} items` + (sum > cap ? " ⚠ too crowded" : "");
   }
-  return (n !== BUILD.total ? `⚙ Tự chỉnh tổng ${BUILD.total} → <b>${n} món</b> để chia đủ ${A}–${B} món/thùng. ` : `${n} món. `)
-    + `${lo === hi ? lo : lo + "–" + hi} thùng · vùng đặt đồ chứa được ~${cap} món` + (n > cap ? " ⚠ quá chật: món sẽ bị chôn sâu hơn (lộ < 40%)" : "");
+  return (n !== BUILD.total ? `⚙ Total auto-adjusted ${BUILD.total} → <b>${n} items</b> to split into ${A}–${B} items/box. ` : `${n} items. `)
+    + `${lo === hi ? lo : lo + "–" + hi} boxes · placement area fits ~${cap} items` + (n > cap ? " ⚠ too crowded: items get buried deeper (< 40% visible)" : "");
 }
 
 let bgEdit = false, confirmBgDel = null;
@@ -1577,62 +1803,63 @@ function builderHtml() {
   const groups = GROUPS.map((g, gi) => {
     const on = enabledItems(gi).length;
     return `<details class="grp" data-gi="${gi}" ${openGroups.has(gi) ? "open" : ""}>
-      <summary><label class="chk"><input type="checkbox" data-act="group" data-gi="${gi}" ${on ? "checked" : ""}> ${esc(g.name)}${g.custom ? " <em>(tải lên)</em>" : ""}</label><span class="muted">${on}/${g.items.length} món</span></summary>
+      <summary><label class="chk"><input type="checkbox" data-act="group" data-gi="${gi}" ${on ? "checked" : ""}> ${esc(g.name)}${g.custom ? " <em>(uploaded)</em>" : ""}</label><span class="muted">${on}/${g.items.length} items</span></summary>
       <div class="thumbs">${g.items.map((k) => `<button class="thumb${BUILD.disabled[k] ? " off" : ""}" data-act="item" data-key="${esc(k)}" aria-pressed="${!BUILD.disabled[k]}" title="${esc(k)}"><img src="${iconOf(g, k)}" alt="${esc(k)}"></button>`).join("")}</div>
     </details>`;
   }).join("");
-  const head = `<div class="b-head"><h2>${slot ? `<button class="btn ghost small" data-act="slot-back">← 50 level</button> Level ${slot}` : "Level Build"}</h2><button class="img-btn b-close" data-act="b-close" aria-label="Đóng"><img src="assets/ui/btn_close.png" alt=""></button></div>`;
+  const head = `<div class="b-head"><h2>${slot ? `<button class="btn ghost small" data-act="slot-back">← 50 levels</button> Level ${slot}` : "Level Build"}</h2><button class="img-btn b-close" data-act="b-close" aria-label="Close"><img src="assets/ui/btn_close.png" alt=""></button></div>`;
   if (!slot) {
     const other = BUILD.levels.filter((l) => !slotOf(l.name));
-    return head + `<section><h3>50 level</h3><p class="muted">Chạm một level để sửa và lưu. Ô đậm là level đã lưu.</p>
-      <div class="slots">${Array.from({ length: SLOTS }, (_, i) => { const lv = slotLevel(i + 1); return `<button class="slot${lv ? " done" : ""}" data-act="slot" data-n="${i + 1}" title="${lv ? `${qtyText(lv)} · ${esc(bgName(lv.bg))}` : "Chưa có"}">${i + 1}</button>`; }).join("")}</div></section>
-    ${other.length ? `<section><h3>Level khác (${other.length})</h3>${other.map((lv) => levelRow(lv)).join("")}</section>` : ""}`;
+    return head + `<section><h3>50 levels</h3><p class="muted">Tap a level to edit and save it. Filled tiles are saved levels.</p>
+      <div class="slots">${Array.from({ length: SLOTS }, (_, i) => { const lv = slotLevel(i + 1); return `<button class="slot${lv ? " done" : ""}" data-act="slot" data-n="${i + 1}" title="${lv ? `${qtyText(lv)} · ${esc(bgName(lv.bg))}` : "Empty"}">${i + 1}</button>`; }).join("")}</div></section>
+    ${other.length ? `<section><h3>Other levels (${other.length})</h3>${other.map((lv) => levelRow(lv)).join("")}</section>` : ""}`;
   }
-  return head + `<section><h3>1. Asset</h3><p class="muted">Bật/tắt cả nhóm bằng ô tích, hoặc chạm từng món để bỏ khỏi map. Có thể thêm ảnh PNG/JPG của bạn; nền trắng sẽ được tách tự động.</p>
-    <button class="btn small" data-act="sizer">📏 Chỉnh kích cỡ item (${Object.keys(BUILD.sizes).length} món đã chỉnh)</button>
-    <div class="lv-act"><button class="btn small ghost" data-act="all-on">✅ Chọn tất cả</button><button class="btn small ghost" data-act="all-off">⬜ Tắt tất cả</button></div>
+  return head + `<section><h3>1. Asset</h3><p class="muted">Toggle a whole group with its checkbox, or tap single items to leave them out of the map. You can add your own PNG/JPG; a white background is removed automatically.</p>
+    <button class="btn small" data-act="sizer">📏 Item sizes (${Object.keys(BUILD.sizes).length} adjusted)</button>
+    <div class="lv-act"><button class="btn small ghost" data-act="all-on">✅ Enable all</button><button class="btn small ghost" data-act="all-off">⬜ Disable all</button></div>
     ${groups}
     <div class="upload-row">
-      <select id="b-target" aria-label="Thêm vào nhóm">${GROUPS.map((g, gi) => `<option value="${gi}">${esc(g.name)}</option>`).join("")}<option value="new" selected>+ Nhóm mới…</option></select>
-      <input id="b-newname" placeholder="Tên nhóm mới (hiện trên thùng)" maxlength="24">
-      <label class="btn small">+ Thêm ảnh<input type="file" id="b-files" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
+      <select id="b-target" aria-label="Add to group">${GROUPS.map((g, gi) => `<option value="${gi}">${esc(g.name)}</option>`).join("")}<option value="new" selected>+ New group…</option></select>
+      <input id="b-newname" placeholder="New group name (shown on the box)" maxlength="24">
+      <label class="btn small">+ Add images<input type="file" id="b-files" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
     </div>
     <p class="muted" id="b-upmsg"></p>
   </section>
-  <section><h3>2. Số lượng</h3>
-    <div class="lv-act"><button class="btn small${BUILD.qtyMode === "group" ? " ghost" : ""}" data-act="qmode" data-m="total">Ngẫu nhiên theo tổng</button><button class="btn small${BUILD.qtyMode === "group" ? "" : " ghost"}" data-act="qmode" data-m="group">Theo từng nhóm</button></div>
-    <label class="range">1. Số lượng item tổng <input type="number" class="num" id="n-total" min="1" value="${BUILD.total}" aria-label="Nhập tổng số món"><input type="range" id="b-total" min="1" max="200" value="${BUILD.total}"></label>
-    ${BUILD.qtyMode === "group" ? `<p class="muted">Tỉ lệ % mỗi nhóm trên tổng (0 = không dùng). Tổng % khác 100 thì tự chia theo tỉ lệ.</p><div class="gq">${GROUPS.map((g, gi) => enabledItems(gi).length ? `<label class="gq-row"><span>${esc(g.name)} <b class="gq-n" data-gn="${gi}">(${gqCount(gi)})</b></span><span class="pct"><input type="number" class="num" min="0" max="100" data-gq="${esc(g.name)}" value="${BUILD.byGroup?.[g.name] || 0}" aria-label="Phần trăm nhóm ${esc(g.name)}">%</span></label>` : "").join("") || `<p class="muted">Chưa bật nhóm nào ở mục 1.</p>`}</div>` : ""}
-    <div class="range">2. Số món mỗi đầu mục (A–B) <span class="ab"><input type="number" class="num" id="n-pmin" min="1" value="${BUILD.perMin}" aria-label="Ít nhất (A)"> – <input type="number" class="num" id="n-pmax" min="1" value="${BUILD.perMax}" aria-label="Nhiều nhất (B)"></span></div>
-    <label class="range">3. Mức dồn cụm (0 = rải đều, 100 = dồn đống) <output id="o-clump">${BUILD.clump ?? 30}</output><input type="range" id="b-clump" min="0" max="100" step="5" value="${BUILD.clump ?? 30}"></label>
+  <section><h3>2. Quantity</h3>
+    <div class="lv-act"><button class="btn small${BUILD.qtyMode === "group" ? " ghost" : ""}" data-act="qmode" data-m="total">Random from total</button><button class="btn small${BUILD.qtyMode === "group" ? "" : " ghost"}" data-act="qmode" data-m="group">Per group</button></div>
+    <label class="range">1. Total item count <input type="number" class="num" id="n-total" min="1" value="${BUILD.total}" aria-label="Total item count"><input type="range" id="b-total" min="1" max="200" value="${BUILD.total}"></label>
+    ${BUILD.qtyMode === "group" ? `<p class="muted">Share of the total per group in % (0 = unused). If the % do not add up to 100 they are scaled proportionally.</p><button class="btn small" data-act="gq-rand">🎲 Random all groups</button><div class="gq">${GROUPS.map((g, gi) => enabledItems(gi).length ? `<label class="gq-row"><span>${esc(g.name)} <b class="gq-n" data-gn="${gi}">(${gqCount(gi)})</b></span><span class="pct"><input type="number" class="num" min="0" max="100" data-gq="${esc(g.name)}" value="${BUILD.byGroup?.[g.name] || 0}" aria-label="Percent for group ${esc(g.name)}">%</span></label>` : "").join("") || `<p class="muted">No group enabled in step 1.</p>`}</div>` : ""}
+    <div class="range">2. Items per box (A–B) <span class="ab"><input type="number" class="num" id="n-pmin" min="1" value="${BUILD.perMin}" aria-label="Minimum (A)"> – <input type="number" class="num" id="n-pmax" min="1" value="${BUILD.perMax}" aria-label="Maximum (B)"></span></div>
+    <label class="range">3. Clumping (0 = spread evenly, 100 = piled up) <output id="o-clump">${BUILD.clump ?? 30}</output><input type="range" id="b-clump" min="0" max="100" step="5" value="${BUILD.clump ?? 30}"></label>
     <p class="muted" id="b-sum">${builderSummary()}</p>
   </section>
   <section><h3>3. Background</h3>
-    <button class="btn ghost small" data-act="bg-editmode">${bgEdit ? "✓ Xong" : "✏️ Chỉnh sửa nền"}</button>${hiddenN ? ` <button class="btn ghost small" data-act="bg-restore">Khôi phục ${hiddenN} nền đã xoá</button>` : ""}
-    <div class="bgs">${bgOptions().filter((o) => !BUILD.hiddenBg[o.id]).map((o) => `<div class="bgwrap"><button class="bgopt${BUILD.bg === o.id ? " sel" : ""}" data-act="bg" data-id="${o.id}" aria-pressed="${BUILD.bg === o.id}"><span class="sw" style="background:${o.src ? `url('${o.src}') center / cover` : o.swatch}"></span>${esc(o.name)}</button>${bgEdit ? `<button class="bg-del" data-act="bg-del" data-id="${o.id}" aria-label="Xoá nền ${esc(o.name)}">${confirmBgDel === o.id ? "Xoá?" : "🗑"}</button>` : ""}</div>`).join("")}
-      <label class="bgopt"><span class="sw plus">＋</span>Tải ảnh nền…<input type="file" id="b-bgfile" accept="image/png,image/jpeg,image/webp" hidden></label></div>
-    <button class="btn small" data-act="crop">🔍 Zoom & cắt nền này</button>${BUILD.bgCrop?.[BUILD.bg] ? ` <span class="muted">(đã cắt)</span>` : ""}
-    <button class="btn small" data-act="paint">🖌 Tô vùng đặt đồ cho nền này</button>
-    <p class="muted">${slot && BUILD.zones[`Level ${slot}|${BUILD.bg}`] ? `Level ${slot} đã có vùng tô riêng trên nền này.` : BUILD.zones[BUILD.bg] ? "Nền này có vùng tô chung (level chưa tô riêng)." : "Nền này đang dùng vùng mặc định."} Tô ở đây chỉ áp dụng cho ${slot ? "Level " + slot : "nền này"}. Mỗi màu quy định nhóm đồ nào được đặt lên.</p>
+    <button class="btn ghost small" data-act="bg-editmode">${bgEdit ? "✓ Done" : "✏️ Edit backgrounds"}</button>${hiddenN ? ` <button class="btn ghost small" data-act="bg-restore">Restore ${hiddenN} deleted backgrounds</button>` : ""}
+    <div class="bgs">${bgOptions().filter((o) => !BUILD.hiddenBg[o.id]).map((o) => `<div class="bgwrap"><button class="bgopt${BUILD.bg === o.id ? " sel" : ""}" data-act="bg" data-id="${o.id}" aria-pressed="${BUILD.bg === o.id}"><span class="sw" style="background:${o.src ? `url('${o.src}') center / cover` : o.swatch}"></span>${esc(o.name)}</button>${bgEdit ? `<button class="bg-del" data-act="bg-del" data-id="${o.id}" aria-label="Delete background ${esc(o.name)}">${confirmBgDel === o.id ? "Delete?" : "🗑"}</button>` : ""}</div>`).join("")}
+      <label class="bgopt"><span class="sw plus">＋</span>Upload background…<input type="file" id="b-bgfile" accept="image/png,image/jpeg,image/webp" hidden></label></div>
+    <button class="btn small" data-act="crop">🔍 Zoom & crop this background</button>${BUILD.bgCrop?.[BUILD.bg] ? ` <span class="muted">(cropped)</span>` : ""}
+    <button class="btn small" data-act="ai-bg">🤖 AI ${BUILD.zones[zoneKeyFor(BUILD.bg)]?.ai ? "re-" : ""}analyze this background</button>
+    <button class="btn small" data-act="paint">🖌 Paint placement zones for this background</button>${BUILD.bgScale?.[BUILD.bg] ? ` <span class="muted">· AI scale ${BUILD.bgScale[BUILD.bg]} px/cm</span>` : ""}
+    <p class="muted">${slot && BUILD.zones[`Level ${slot}|${BUILD.bg}`] ? `Level ${slot} has its own painted zones on this background.` : BUILD.zones[BUILD.bg] ? "This background has shared painted zones (the level has none of its own)." : "This background uses the default zones."} Painting here only applies to ${slot ? "Level " + slot : "this background"}. Each color sets which groups may be placed on it.</p>
   </section>
-  <section><h3>4. Lưu Level ${slot}</h3>
-    <p class="muted">${slotLevel(slot) ? "Level đã lưu. Đổi cấu hình rồi Lưu để ghi đè; Gen map để chơi thử, sửa vị trí rồi lưu trên map." : "Level chưa có. Chỉnh mục 1–3 rồi Lưu."}</p>
-    <div class="lv-act"><button class="btn" data-act="slot-save">💾 Lưu Level ${slot}</button><button class="btn ghost" data-act="generate">Gen map (chơi thử)</button>${slotLevel(slot) ? `<button class="btn ghost" data-act="slot-play">Chơi</button>` : ""}</div>
+  <section><h3>4. Save Level ${slot}</h3>
+    <p class="muted">${slotLevel(slot) ? "Level saved. Change the settings and Save to overwrite; Generate map to test-play, edit positions and save from the map." : "Level is empty. Set steps 1–3, then Save."}</p>
+    <div class="lv-act"><button class="btn" data-act="slot-save">💾 Save Level ${slot}</button><button class="btn ghost" data-act="generate">Generate map (test play)</button>${slotLevel(slot) ? `<button class="btn ghost" data-act="slot-play">Play</button>` : ""}</div>
   </section>`;
 }
 const SLOTS = 50;
 let slot = null; // level đang mở trong tab sửa (1..50), null = danh sách
 const slotOf = (name) => { const m = /^Level (\d+)$/.exec(name || ""); return m && +m[1] >= 1 && +m[1] <= SLOTS ? +m[1] : 0; };
 const slotLevel = (n) => BUILD.levels.find((l) => slotOf(l.name) === n);
-const bgName = (id) => bgOptions().find((o) => o.id === id)?.name || "Phòng học";
+const bgName = (id) => bgOptions().find((o) => o.id === id)?.name || "Study room";
 let renamingId = null, confirmDelId = null;
 function levelRow(lv) {
   const main = renamingId === lv.id
-    ? `<input class="lv-name" id="r-${lv.id}" value="${esc(lv.name)}" maxlength="30" aria-label="Tên mới">`
+    ? `<input class="lv-name" id="r-${lv.id}" value="${esc(lv.name)}" maxlength="30" aria-label="New name">`
     : `<b>${esc(lv.name)}</b><span class="muted">${qtyText(lv)} · ${esc(bgName(lv.bg))}</span>`;
   const acts = renamingId === lv.id
-    ? `<button class="btn small" data-act="lv-rename-ok">Lưu tên</button><button class="btn ghost small" data-act="lv-rename-cancel">Huỷ</button>`
-    : `<button class="btn small" data-act="lv-play">Chơi</button><button class="btn ghost small" data-act="lv-edit">Sửa</button><button class="btn ghost small" data-act="lv-rename">Đổi tên</button><button class="btn ghost small lv-del" data-act="lv-del">${confirmDelId === lv.id ? "Chắc chắn xoá?" : "Xoá"}</button>`;
+    ? `<button class="btn small" data-act="lv-rename-ok">Save name</button><button class="btn ghost small" data-act="lv-rename-cancel">Cancel</button>`
+    : `<button class="btn small" data-act="lv-play">Play</button><button class="btn ghost small" data-act="lv-edit">Edit</button><button class="btn ghost small" data-act="lv-rename">Rename</button><button class="btn ghost small lv-del" data-act="lv-del">${confirmDelId === lv.id ? "Really delete?" : "Delete"}</button>`;
   return `<div class="lv${BUILD.editingId === lv.id ? " editing" : ""}" data-id="${lv.id}"><div class="lv-main">${main}</div><div class="lv-act">${acts}</div></div>`;
 }
 
@@ -1653,15 +1880,36 @@ function genPreview() {
   const name = BUILD.draftName.trim() || editingLevel()?.name || nextLevelName();
   return playMap({ ...snapshot(), name, seed: randomSeed(), levelId: null, editingId: BUILD.editingId });
 }
-const regen = () => playMap({ ...CUR, seed: randomSeed(), layout: null, layoutDirty: true });
+const regen = () => playMap({ ...CUR, seed: randomSeed(), layout: null, removed: [], boxes: null, layoutDirty: true });
 function saveCurrent() {
   const lv = BUILD.levels.find((l) => l.id === CUR.editingId) || BUILD.levels.find((l) => l.name.toLowerCase() === CUR.name.toLowerCase());
-  const data = { name: CUR.name, seed: CUR.seed, disabled: CUR.disabled, total: CUR.total, perMin: CUR.perMin, perMax: CUR.perMax, qtyMode: CUR.qtyMode, byGroup: CUR.byGroup, groupsCount: CUR.groupsCount, perGroup: CUR.perGroup, bg: CUR.bg, clump: CUR.clump ?? 30, layout: CUR.layout || null };
+  const data = { removed: CUR.removed || [], name: CUR.name, seed: CUR.seed, disabled: CUR.disabled, total: CUR.total, perMin: CUR.perMin, perMax: CUR.perMax, qtyMode: CUR.qtyMode, byGroup: CUR.byGroup, groupsCount: CUR.groupsCount, perGroup: CUR.perGroup, bg: CUR.bg, clump: CUR.clump ?? 30, layout: CUR.layout || null, boxes: CUR.boxes || null, difficulty: st?.diff || null };
   const saved = lv ? Object.assign(lv, data) : (BUILD.levels.push({ id: "lv" + Date.now().toString(36), ...data }), BUILD.levels[BUILD.levels.length - 1]);
   CUR = { ...CUR, levelId: saved.id, editingId: saved.id, layoutDirty: false };
   BUILD.editingId = null; BUILD.draftName = ""; saveBuild();
   $("#level").textContent = saved.name; updateBar();
-  toast(`Đã lưu "${saved.name}" vào danh sách Level`);
+  toast(`Saved "${saved.name}" to the level list`);
+}
+// Difficulty panel: measure now, search box orders, one button per level (✗ = this map cannot reach it).
+let DIFF_FOUND = null;
+const diffText = (d) => d ? `${DIFF_NAMES[d.level]} · tray peak ${d.peak}/${SLOT_FREE} · ${d.misses} picks to tray · ${d.free0} pickable at start` : "not solvable by the bot";
+async function openDifficulty() {
+  if (!st || !playCustom) return;
+  st.paused = true; toast("Testing box orders…", 2000);
+  DIFF_FOUND = await searchBoxOrders(st.items, st.queue0, CAPS);
+  document.querySelectorAll(".toast").forEach((t) => t.remove());
+  overlay(`<button class="img-btn close" data-act="close" aria-label="Close"><img src="assets/ui/btn_close.png" alt=""></button>
+    <h2>Difficulty</h2><p>Now: <b>${diffText(st.diff)}</b></p>
+    <p class="muted">The map stays as you built it. Only the order of the boxes on top changes.</p>
+    <div class="diff-row">${DIFF_NAMES.map((n, i) => `<button class="btn${st.diff?.level === i ? "" : " ghost"}" data-act="diff-set" data-l="${i}"${DIFF_FOUND[i].length ? "" : " disabled"}>${i + 1}. ${n}${DIFF_FOUND[i].length ? "" : " ✗"}</button>`).join("")}</div>
+    ${DIFF_FOUND.some((f) => !f.length) ? `<p class="muted">✗ = this map cannot reach that level. Pile items more to make it harder, spread them out to make it easier.</p>` : ""}`);
+}
+// Pick one of the found orders for that level (random, so pressing again gives another variant) and rebuild the map with it.
+function applyDifficulty(l) {
+  const c = DIFF_FOUND?.[l]?.[Math.floor(Math.random() * DIFF_FOUND[l].length)]; if (!c) return;
+  CUR.boxes = c.boxes.map((b) => ({ group: GROUPS[b.g].name, n: b.n }));
+  CUR.layout = layoutOf(st.items); CUR.layoutDirty = true;
+  start(); toast(`Difficulty: ${diffText(st.diff)} (remember to Save)`, 2600);
 }
 function playLevel(id) {
   const lv = BUILD.levels.find((l) => l.id === id);
@@ -1673,9 +1921,9 @@ function updateBar() {
   $("#tools").hidden = !show; $("#tools").classList.toggle("on", !!st?.edit);
   if (!show) { bar.hidden = true; return; }
   const dirty = !CUR.levelId || CUR.layoutDirty;
-  bar.querySelector("[data-act=save]").textContent = `Lưu "${CUR.name}"`;
+  bar.querySelector("[data-act=save]").textContent = `Save "${CUR.name}"`;
   bar.querySelector("[data-act=save]").hidden = !dirty;
-  bar.querySelector("[data-act=edit]").textContent = st?.edit ? "✓ Xong sửa" : "✋ Sửa vị trí";
+  bar.querySelector("[data-act=edit]").textContent = st?.edit ? "✓ Done editing" : "✋ Edit positions";
 }
 
 function openBuilder() {
@@ -1696,22 +1944,38 @@ function openBuilder() {
     if (act === "bg-del") {
       const bid = el.dataset.id; if (confirmBgDel !== bid) { confirmBgDel = bid; rerender(); return; } // bấm lần 2 mới xoá
       const left = bgOptions().filter((o) => o.id !== bid && !BUILD.hiddenBg[o.id]);
-      if (!left.length) { toast("Phải giữ lại ít nhất 1 nền"); return; }
+      if (!left.length) { toast("Keep at least 1 background"); return; }
       if (bid === "img:custom") BUILD.customBg = null; else BUILD.hiddenBg[bid] = true; // nền gốc chỉ ẩn để level cũ vẫn chơi được
       if (BUILD.bg === bid) BUILD.bg = left[0].id;
-      confirmBgDel = null; saveBuild(); rerender(); toast("Đã xoá nền");
+      confirmBgDel = null; saveBuild(); rerender(); toast("Background deleted");
     }
     if (act === "b-close") { panel.remove(); if (st && !st.over) st.paused = false; }
     if (act === "sizer") openSizer(rerender);
     if (act === "qmode") { BUILD.qtyMode = el.dataset.m; BUILD.byGroup ||= {}; saveBuild(); rerender(); }
+    if (act === "gq-rand") { // random % for every enabled group, summing to 100 (largest remainder), each at least 1
+      const on = GROUPS.filter((g, gi) => enabledItems(gi).length), w = on.map(() => 0.3 + Math.random()), sw = w.reduce((a, b) => a + b, 0);
+      const raw = w.map((x) => 1 + (x / sw) * (100 - on.length)), pct = raw.map(Math.floor);
+      raw.map((x, i) => [x - pct[i], i]).sort((a, b) => b[0] - a[0]).slice(0, 100 - pct.reduce((a, b) => a + b, 0)).forEach(([, i]) => pct[i]++);
+      BUILD.byGroup = {}; on.forEach((g, i) => (BUILD.byGroup[g.name] = pct[i]));
+      saveBuild(); rerender();
+    }
     if (act === "all-on") { BUILD.disabled = {}; saveBuild(); rerender(); }
     if (act === "all-off") { BUILD.disabled = Object.fromEntries(GROUPS.flatMap((g) => g.items).map((k) => [k, true])); saveBuild(); rerender(); }
     if (act === "paint") openPainter(BUILD.bg, rerender);
     if (act === "crop") openCropper(BUILD.bg, rerender);
-    if (act === "generate") {
+    if (act === "generate" || act === "ai-bg") {
       BUILD.draftName = panel.querySelector("#b-name")?.value.trim() ?? BUILD.draftName; saveBuild();
-      if (![...GROUPS.keys()].some((gi) => enabledItems(gi).length)) { toast("Hãy bật ít nhất một món ở mục 1"); return; }
-      genPreview();
+      if (act === "generate" && ![...GROUPS.keys()].some((gi) => enabledItems(gi).length)) { toast("Enable at least one item in step 1"); return; }
+      const isImg = !!bgOptions().find((b) => b.id === BUILD.bg)?.src, need = act === "ai-bg" || (isImg && !BUILD.zones[zoneKeyFor(BUILD.bg)]); // vùng tô tay sẵn có thì giữ, muốn AI làm lại bấm nút AI
+      (async () => {
+        if (need) {
+          el.disabled = true; toast("🤖 AI is analyzing the background… (~20 s)", 25000);
+          try { const r = await aiAnalyzeBg(BUILD.bg); toast(`AI done: ${r.surfaces.length} surfaces${r.scale ? ` · scaled by ${r.scale.object} = ${r.scale.cm}cm` : ""}`); }
+          catch (e) { el.disabled = false; toast(e.message, 6000); return; }
+          rerender();
+        }
+        if (act === "generate") genPreview();
+      })();
     }
     if (act === "slot") {
       slot = +el.dataset.n; const lv = slotLevel(slot);
@@ -1721,13 +1985,13 @@ function openBuilder() {
     if (act === "slot-back") { slot = null; BUILD.editingId = null; BUILD.draftName = ""; saveBuild(); rerender(); }
     if (act === "slot-play") playLevel(slotLevel(slot).id);
     if (act === "slot-save") {
-      if (![...GROUPS.keys()].some((gi) => enabledItems(gi).length)) { toast("Hãy bật ít nhất một món ở mục 1"); return; }
+      if (![...GROUPS.keys()].some((gi) => enabledItems(gi).length)) { toast("Enable at least one item in step 1"); return; }
       const lv = slotLevel(slot), cfg = snapshot();
       const same = lv && JSON.stringify(cfg) === JSON.stringify({ disabled: lv.disabled, ...qtyOf(lv), bg: lv.bg, clump: lv.clump ?? 30 });
-      const data = { ...cfg, name: "Level " + slot, seed: same ? lv.seed : randomSeed(), layout: same ? lv.layout : null }; // đổi cấu hình thì map cũ không còn đúng
+      const data = { ...cfg, name: "Level " + slot, seed: same ? lv.seed : randomSeed(), layout: same ? lv.layout : null, removed: same ? lv.removed || [] : [], boxes: same ? lv.boxes || null : null, difficulty: same ? lv.difficulty || null : null }; // đổi cấu hình thì map cũ không còn đúng
       if (lv) Object.assign(lv, data); else { BUILD.levels.push({ id: "lv" + Date.now().toString(36), ...data }); BUILD.editingId = BUILD.levels.at(-1).id; }
       BUILD.levels.sort((x, y) => (slotOf(x.name) || 999) - (slotOf(y.name) || 999));
-      saveBuild(); rerender(); toast(`Đã lưu Level ${slot}`);
+      saveBuild(); rerender(); toast(`Saved Level ${slot}`);
     }
     if (act === "cancel-edit") { BUILD.editingId = null; BUILD.draftName = ""; saveBuild(); rerender(); }
     const id = el.closest(".lv")?.dataset.id, lv = BUILD.levels.find((l) => l.id === id);
@@ -1736,14 +2000,14 @@ function openBuilder() {
     if (act === "lv-play") playLevel(id);
     if (act === "lv-edit") {
       Object.assign(BUILD, { disabled: { ...lv.disabled }, ...qtyOf(lv), bg: lv.bg, clump: lv.clump ?? 30, editingId: lv.id, draftName: lv.name });
-      saveBuild(); rerender(); panel.scrollTop = 0; toast(`Đang sửa "${lv.name}": chỉnh rồi Gen map và Lưu`, 2200);
+      saveBuild(); rerender(); panel.scrollTop = 0; toast(`Editing "${lv.name}": adjust, then Generate map and Save`, 2200);
     }
     if (act === "lv-rename") { renamingId = id; rerender(); panel.querySelector(`#r-${id}`)?.focus(); }
     if (act === "lv-rename-cancel") { renamingId = null; rerender(); }
     if (act === "lv-rename-ok") {
       const name = panel.querySelector(`#r-${id}`).value.trim();
-      if (!name) { toast("Tên level không được để trống"); return; }
-      if (BUILD.levels.some((l) => l.id !== id && l.name.toLowerCase() === name.toLowerCase())) { toast(`Đã có level tên "${name}"`); return; }
+      if (!name) { toast("Level name cannot be empty"); return; }
+      if (BUILD.levels.some((l) => l.id !== id && l.name.toLowerCase() === name.toLowerCase())) { toast(`A level named "${name}" already exists`); return; }
       lv.name = name; if (CUR?.levelId === id) { CUR.name = name; $("#level").textContent = name; }
       renamingId = null; saveBuild(); rerender();
     }
@@ -1752,7 +2016,7 @@ function openBuilder() {
       BUILD.levels = BUILD.levels.filter((l) => l.id !== id);
       if (BUILD.editingId === id) { BUILD.editingId = null; BUILD.draftName = ""; }
       if (CUR?.levelId === id) CUR.levelId = null;
-      confirmDelId = null; saveBuild(); rerender(); toast(`Đã xoá "${lv.name}"`);
+      confirmDelId = null; saveBuild(); rerender(); toast(`Deleted "${lv.name}"`);
     }
     if (hadConfirm && panel.isConnected) rerender(); // bấm việc khác thì bỏ trạng thái "Chắc chắn xoá?"
   });
@@ -1762,8 +2026,8 @@ function openBuilder() {
     if (t.dataset.act === "group") { const gi = +t.dataset.gi; for (const k of GROUPS[gi].items) t.checked ? delete BUILD.disabled[k] : (BUILD.disabled[k] = true); saveBuild(); rerender(); }
     if (t.id === "b-name") { BUILD.draftName = t.value.trim(); saveBuild(); }
     if (t.id === "b-files" && t.files.length) {
-      const sel = panel.querySelector("#b-target").value, name = sel === "new" ? (panel.querySelector("#b-newname").value.trim() || "Nhóm của tôi") : GROUPS[+sel].name;
-      const msg = panel.querySelector("#b-upmsg"); msg.textContent = "Đang xử lý ảnh…";
+      const sel = panel.querySelector("#b-target").value, name = sel === "new" ? (panel.querySelector("#b-newname").value.trim() || "My group") : GROUPS[+sel].name;
+      const msg = panel.querySelector("#b-upmsg"); msg.textContent = "Processing images…";
       let ok = 0; const errors = [];
       for (const f of t.files) {
         try {
@@ -1774,7 +2038,7 @@ function openBuilder() {
         } catch (err) { errors.push(err.message); }
       }
       saveBuild(); fitView(); rerender();
-      panel.querySelector("#b-upmsg").textContent = `Đã thêm ${ok} ảnh vào "${name}".` + (errors.length ? " Lỗi: " + errors.join("; ") : "");
+      panel.querySelector("#b-upmsg").textContent = `Added ${ok} images to "${name}".` + (errors.length ? " Errors: " + errors.join("; ") : "");
     }
     if (t.id === "b-bgfile" && t.files[0]) {
       try { BUILD.customBg = await processBgUpload(t.files[0]); BUILD.bg = "img:custom"; dropZones("img:custom"); /* ảnh mới: bỏ vùng tô của ảnh cũ */ saveBuild(); rerender(); }
@@ -1801,13 +2065,15 @@ function openBuilder() {
 // Ô nhiều màu hiện sọc chéo xen kẽ; "Chỉ hiện màu này" để soi từng lớp. Ctrl+Z / Ctrl+Y (hoặc ↶ ↷) hoàn tác 50 bước.
 // Lưu vào BUILD.zones[bgId] (RLE, fmt "mask"). Đóng thì trả background đang chơi về như cũ.
 // Zoom/kéo ảnh nền trong khung 1182x1280 (vạch đứt = 1 màn hình, dải mờ trên = chỗ UI), Lưu để giữ đúng khung đó.
+const COVER = Math.round(CROP_H * 58 / 640); // dải UI trên cùng 58px trên màn ~640px, quy ra px khung
+const TOPBAR = Object.assign(new Image(), { src: "assets/ui/topbar.png" });
 function openCropper(bgId, onClose) {
   const o = bgOptions().find((x) => x.id === bgId);
-  if (!o?.src) { toast("Nền vẽ sẵn không zoom được, hãy chọn nền ảnh"); return; }
+  if (!o?.src) { toast("Drawn backgrounds cannot be zoomed, pick an image background"); return; }
   const img = new Image();
-  const el = document.createElement("div"); el.className = "cropper"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Zoom nền");
-  el.innerHTML = `<canvas></canvas><div class="cr-bar"><span class="cr-hint">Lăn chuột / chụm 2 ngón để zoom, kéo ảnh để di chuyển. Khung vàng = 2 viền ngoài của map (chỉ vuốt trong khung): kéo 2 cạnh để đổi, kéo nút "⇔ kéo" để dời. Dải mờ trên = chỗ UI.</span>
-    <button class="btn small ghost" data-act="cr-cancel">Huỷ</button><button class="btn small ghost" data-act="cr-reset">Ảnh gốc</button><button class="btn small" data-act="cr-save">💾 Lưu khung này</button></div>`;
+  const el = document.createElement("div"); el.className = "cropper"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Zoom background");
+  el.innerHTML = `<canvas></canvas><div class="cr-bar"><span class="cr-hint">Scroll / pinch to zoom, drag the image to move it. Yellow frame = the 2 outer edges of the map (swiping only inside it): drag its 2 sides to resize, drag the "⇔ drag" handle to move it. Faded band on top = UI area.</span>
+    <button class="btn small ghost" data-act="cr-cancel">Cancel</button><button class="btn small ghost" data-act="cr-reset">Original</button><button class="btn small" data-act="cr-save">💾 Save this frame</button></div>`;
   document.body.appendChild(el);
   const cv = el.querySelector("canvas"), g = cv.getContext("2d");
   let F, s = 1, ox = 0, oy = 0, minS = 1, ymode = null; const pts = new Map();
@@ -1818,20 +2084,22 @@ function openCropper(bgId, onClose) {
     cv.width = bw * dpr; cv.height = bh * dpr; cv.style.width = bw + "px"; cv.style.height = bh + "px"; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const fs = Math.min(bw * 0.94 / CROP_W, bh * 0.94 / CROP_H); F = { w: CROP_W * fs, h: CROP_H * fs }; F.x = (bw - F.w) / 2; F.y = (bh - F.h) / 2;
   };
-  const clampV = () => { s = Math.max(s, minS); ox = clamp(ox, F.x + F.w - img.naturalWidth * s, F.x); oy = clamp(oy, F.y + F.h - img.naturalHeight * s, F.y); };
+  // Mép trên được hở tối đa phần dải UI che (COVER px khung): ảnh thu nhỏ thêm ~10% mà chỗ lấp mờ luôn nằm sau dải UI.
+  const cov = () => F.h * COVER / CROP_H, lowS = () => Math.max(F.w / img.naturalWidth, (F.h - cov()) / img.naturalHeight);
+  const clampV = () => { s = Math.max(s, lowS()); ox = clamp(ox, F.x + F.w - img.naturalWidth * s, F.x); oy = clamp(oy, F.y + F.h - img.naturalHeight * s, F.y + cov()); };
   const fromCrop = (c) => { minS = Math.max(F.w / img.naturalWidth, F.h / img.naturalHeight);
     if (c) { s = F.w / c.w; ox = F.x - c.x * s; oy = F.y - c.y * s; } else { s = minS; ox = F.x + (F.w - img.naturalWidth * s) / 2; oy = F.y + F.h - img.naturalHeight * s; } clampV(); };
   const draw = () => {
-    g.fillStyle = "#222"; g.fillRect(0, 0, innerWidth, innerHeight); g.drawImage(img, ox, oy, img.naturalWidth * s, img.naturalHeight * s);
+    g.fillStyle = "#222"; g.fillRect(0, 0, innerWidth, innerHeight); coverBlur(g, img, F.x, F.y, F.w, F.h); g.drawImage(img, ox, oy, img.naturalWidth * s, img.naturalHeight * s);
     g.fillStyle = "rgba(0,0,0,.6)"; g.beginPath(); g.rect(0, 0, innerWidth, innerHeight); g.rect(F.x, F.y, F.w, F.h); g.fill("evenodd");
-    g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(F.x, F.y, F.w, F.h * 380 / CROP_H);
+    g.fillStyle = "rgba(255,255,255,.3)"; g.fillRect(F.x, F.y, F.w, F.h * 380 / CROP_H); g.drawImage(TOPBAR, F.x, F.y, F.w, cov()); g.fillStyle = "#e33"; g.fillRect(F.x, F.y + cov() - 1, F.w, 2); // dải UI + vạch giới hạn mép trên ảnh
     g.strokeStyle = "#fff"; g.lineWidth = 2; g.strokeRect(F.x, F.y, F.w, F.h);
     g.setLineDash([6, 6]); g.strokeStyle = "rgba(255,200,80,.95)"; g.lineWidth = 2.5; g.strokeRect(yx(), F.y, yw(), F.h); g.setLineDash([]);
     g.fillStyle = "#ffc850"; for (const ex of [yx(), yx() + yw()]) { g.beginPath(); g.roundRect(ex - 7, F.y + F.h / 2 - 26, 14, 52, 7); g.fill(); } // tay kéo cạnh
-    g.beginPath(); g.roundRect(yx() + yw() / 2 - 34, F.y + 6, 68, 22, 11); g.fill(); g.fillStyle = "#5a3d10"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText("⇔ kéo", yx() + yw() / 2, F.y + 21);
+    g.beginPath(); g.roundRect(yx() + yw() / 2 - 34, F.y + 6, 68, 22, 11); g.fill(); g.fillStyle = "#5a3d10"; g.font = "bold 12px sans-serif"; g.textAlign = "center"; g.fillText("⇔ drag", yx() + yw() / 2, F.y + 21);
   };
   const cropNow = () => ({ x: Math.round((F.x - ox) / s), y: Math.round((F.y - oy) / s), w: Math.round(F.w / s), h: Math.round(F.h / s) });
-  const zoomAt = (px, py, f) => { const ns = Math.max(minS, Math.min(s * f, minS * 8)); ox = px - (px - ox) * ns / s; oy = py - (py - oy) * ns / s; s = ns; clampV(); draw(); };
+  const zoomAt = (px, py, f) => { const ns = Math.max(lowS(), Math.min(s * f, minS * 8)); ox = px - (px - ox) * ns / s; oy = py - (py - oy) * ns / s; s = ns; clampV(); draw(); };
   const onRs = () => { const c = cropNow(); layout(); fromCrop(c); draw(); };
   img.onload = () => { layout(); fromCrop(BUILD.bgCrop?.[bgId]); draw(); addEventListener("resize", onRs); };
   img.src = o.src;
@@ -1860,9 +2128,9 @@ function openCropper(bgId, onClose) {
   el.querySelector(".cr-bar").addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act;
     if (act === "cr-cancel") close();
-    if (act === "cr-reset") { BUILD.bgCrop ||= {}; delete BUILD.bgCrop[bgId]; dropZones(bgId); saveBuild(); if (BG.id === bgId) applyBg(bgId).then(fitView); toast("Đã về ảnh gốc"); close(); }
+    if (act === "cr-reset") { BUILD.bgCrop ||= {}; delete BUILD.bgCrop[bgId]; dropZones(bgId); saveBuild(); if (BG.id === bgId) applyBg(bgId).then(fitView); toast("Reset to the original image"); close(); }
     if (act === "cr-save" && F) { BUILD.bgCrop ||= {}; BUILD.bgCrop[bgId] = { ...cropNow(), screen: { l: Math.round(Y.l), w: Math.round(Y.w) } }; dropZones(bgId); saveBuild(); // vùng tô cũ không khớp khung mới
-      if (BG.id === bgId) applyBg(bgId).then(fitView); toast("Đã lưu khung nền"); close(); }
+      if (BG.id === bgId) applyBg(bgId).then(fitView); toast("Background frame saved"); close(); }
   });
 }
 async function openPainter(bgId, onClose) {
@@ -1882,19 +2150,19 @@ async function openPainter(bgId, onClose) {
   const pushUndo = () => { undo.push(snap()); if (undo.length > 50) undo.shift(); redo.length = 0; };
   const restore = (s) => { Z.cells = s.cells; Z.colors = JSON.parse(s.colors); };
   const el = document.createElement("div");
-  el.className = "painter"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Tô vùng đặt đồ");
+  el.className = "painter"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Paint placement zones");
   el.innerHTML = `<canvas class="pt-cv"></canvas><div class="pt-bar">
-    <div class="pt-row">${ZONE_COLORS.map((c, i) => `<button class="pt-sw" data-act="col" data-c="${i + 1}" style="background:${c}" aria-label="Màu ${i + 1}"></button>`).join("")}
+    <div class="pt-row">${ZONE_COLORS.map((c, i) => `<button class="pt-sw" data-act="col" data-c="${i + 1}" style="background:${c}" aria-label="Color ${i + 1}"></button>`).join("")}
       <span class="pt-name" id="pt-name"></span></div>
     <div class="pt-row">
-      <button class="btn small ghost" data-act="mode" data-m="paint">🖌 Tô</button><button class="btn small ghost" data-act="mode" data-m="erase">Tẩy màu này</button><button class="btn small ghost" data-act="mode" data-m="eraseAll">Tẩy hết màu</button>
-      <button class="btn small ghost" data-act="undo" aria-label="Hoàn tác (Ctrl+Z)">↶</button><button class="btn small ghost" data-act="redo" aria-label="Làm lại (Ctrl+Y)">↷</button></div>
+      <button class="btn small ghost" data-act="mode" data-m="paint">🖌 Paint</button><button class="btn small ghost" data-act="mode" data-m="erase">Erase this color</button><button class="btn small ghost" data-act="mode" data-m="eraseAll">Erase all colors</button>
+      <button class="btn small ghost" data-act="undo" aria-label="Undo (Ctrl+Z)">↶</button><button class="btn small ghost" data-act="redo" aria-label="Redo (Ctrl+Y)">↷</button></div>
     <div class="pt-row">
-      <button class="btn small ghost" data-act="brush" data-b="1">Cọ S</button><button class="btn small ghost" data-act="brush" data-b="3">M</button><button class="btn small ghost" data-act="brush" data-b="6">L</button>
-      <button class="btn small ghost" data-act="solo">Chỉ hiện màu này</button><button class="btn small ghost" data-act="groups">Nhóm được đặt…</button></div>
+      <button class="btn small ghost" data-act="brush" data-b="1">Brush S</button><button class="btn small ghost" data-act="brush" data-b="3">M</button><button class="btn small ghost" data-act="brush" data-b="6">L</button>
+      <button class="btn small ghost" data-act="solo">Show only this color</button><button class="btn small ghost" data-act="groups">Allowed groups…</button></div>
     <div class="pt-row">
-      <button class="btn small ghost" data-act="clear">Xoá hết</button><button class="btn small ghost" data-act="default">Mặc định</button>
-      <button class="btn small ghost" data-act="cancel">Huỷ</button><button class="btn small" data-act="save">Lưu</button></div>
+      <button class="btn small ghost" data-act="clear">Clear all</button><button class="btn small ghost" data-act="default">Default</button>
+      <button class="btn small ghost" data-act="cancel">Cancel</button><button class="btn small" data-act="save">Save</button></div>
     <div class="pt-groups" id="pt-groups" hidden></div></div>`;
   document.body.append(el);
   const cv = el.querySelector("canvas"), g = cv.getContext("2d"), q = (s) => el.querySelector(s);
@@ -1920,8 +2188,8 @@ async function openPainter(bgId, onClose) {
     if (hover) { g.strokeStyle = mode === "paint" ? ZONE_COLORS[cur - 1] : "#5a3d2b"; g.lineWidth = 2; g.setLineDash(mode === "paint" ? [] : [4, 3]); g.beginPath(); g.arc(hover[0], hover[1], (brush + 0.5) * ZC * k, 0, 2 * PI); g.stroke(); g.setLineDash([]); }
   };
   const nameText = () => {
-    const col = Z.colors[cur - 1], label = { paint: "Tô", erase: "Tẩy màu này", eraseAll: "Tẩy hết màu" }[mode];
-    q("#pt-name").textContent = `${lvName ? lvName + " · " : ""}${col.name} · ${GS.length - GS.filter((gr) => col.deny.includes(gr.name)).length}/${GS.length} nhóm · ${label}`;
+    const col = Z.colors[cur - 1], label = { paint: "Paint", erase: "Erase this color", eraseAll: "Erase all colors" }[mode];
+    q("#pt-name").textContent = `${lvName ? lvName + " · " : ""}${col.name} · ${GS.length - GS.filter((gr) => col.deny.includes(gr.name)).length}/${GS.length} groups · ${label}`;
   };
   const ui = () => {
     el.querySelectorAll("[data-act=col]").forEach((b) => b.classList.toggle("sel", +b.dataset.c === cur));
@@ -1931,8 +2199,8 @@ async function openPainter(bgId, onClose) {
     q("[data-act=undo]").disabled = !undo.length; q("[data-act=redo]").disabled = !redo.length;
     nameText();
     const col = Z.colors[cur - 1], box = q("#pt-groups");
-    if (!box.hidden) box.innerHTML = `<label class="field">Tên màu <input type="text" id="pt-cname" value="${esc(col.name)}" maxlength="20"></label>
-      <div class="pt-row">${GS.length ? "" : `<span class="muted">Level chưa chọn nhóm nào ở mục 1.</span>`}${GS.map((gr) => `<label class="chk"><input type="checkbox" data-grp="${esc(gr.name)}" ${col.deny.includes(gr.name) ? "" : "checked"}> ${esc(gr.name)}</label>`).join("")}</div>`;
+    if (!box.hidden) box.innerHTML = `<label class="field">Color name <input type="text" id="pt-cname" value="${esc(col.name)}" maxlength="20"></label>
+      <div class="pt-row">${GS.length ? "" : `<span class="muted">The level has no group selected in step 1.</span>`}${GS.map((gr) => `<label class="chk"><input type="checkbox" data-grp="${esc(gr.name)}" ${col.deny.includes(gr.name) ? "" : "checked"}> ${esc(gr.name)}</label>`).join("")}</div>`;
   };
   const refresh = () => { paintGrid(); ui(); draw(); };
   const stamp = (sx, sy) => { // hình tròn bán kính `brush` ô quanh điểm chạm
@@ -1977,9 +2245,9 @@ async function openPainter(bgId, onClose) {
     if (act === "default") { pushUndo(); Z.cells = defaultCells(bgId); Z.colors = defaultColors(); }
     if (act === "cancel") return close();
     if (act === "save") {
-      if (!Z.cells.some((v) => v)) { toast("Chưa tô ô nào: tô ít nhất một vùng, hoặc bấm Mặc định"); return; }
+      if (!Z.cells.some((v) => v)) { toast("Nothing painted: paint at least one area, or press Default"); return; }
       BUILD.zones[lvName ? lvName + "|" + bgId : bgId] = { w: ZG.w, h: ZG.h, fmt: "mask", colors: Z.colors, cells: rle(Z.cells) }; saveBuild();
-      toast("Đã lưu vùng đặt đồ. Gen map để thấy kết quả.", 1800);
+      toast("Placement zones saved. Generate the map to see the result.", 1800);
       return close();
     }
     refresh();
@@ -1994,7 +2262,7 @@ async function openPainter(bgId, onClose) {
     col.deny = col.deny.filter((n) => n !== t.dataset.grp); if (!t.checked) col.deny.push(t.dataset.grp);
     nameText(); q("[data-act=undo]").disabled = false; // không vẽ lại hộp để tick liên tiếp được
   });
-  el.addEventListener("input", (e) => { if (e.target.id === "pt-cname") { Z.colors[cur - 1].name = e.target.value.trim() || `Màu ${cur}`; nameText(); } });
+  el.addEventListener("input", (e) => { if (e.target.id === "pt-cname") { Z.colors[cur - 1].name = e.target.value.trim() || `Color ${cur}`; nameText(); } });
   refresh();
 }
 
@@ -2002,25 +2270,43 @@ async function openPainter(bgId, onClose) {
 // Trái: món tham chiếu (chọn bất kỳ). Phải: món đang chỉnh + thanh kéo hệ số. Hai khung cùng tỉ lệ px/đơn vị, đứng chung đường sàn.
 // Lưu → ghi BUILD.sizes rồi tự sang món kế tiếp. Đổi món khi chưa Lưu thì bỏ giá trị đang kéo.
 function openSizer(onClose) {
-  const list = GROUPS.flatMap((g, gi) => g.items.map((key) => ({ gi, key })));
+  // Bước 1 chọn level, bước 2 tick item; chỉ các item được tick vào danh sách chỉnh.
+  const ALL = GROUPS.flatMap((g, gi) => g.items.map((key) => ({ gi, key })));
+  const sel = new Set(ALL.map((x) => x.key)); let list = ALL;
   const idx = (k) => Math.max(0, list.findIndex((x) => x.key === k));
   const S = { ref: idx(GROUPS[4]?.items[0]), cur: 0, draft: null };
   const el = document.createElement("div");
-  el.className = "sizer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Chỉnh kích cỡ item");
+  el.className = "sizer"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Item sizes");
   const pane = (id, title, cls) => `<div class="sz-pane ${cls}"><h3>${title}</h3>
-    <div class="sz-nav"><button class="btn small ghost" data-act="${id}-prev" aria-label="Món trước">◀</button><select id="sz-${id}" aria-label="${title}"></select><button class="btn small ghost" data-act="${id}-next" aria-label="Món sau">▶</button></div>
+    <div class="sz-nav"><button class="btn small ghost" data-act="${id}-prev" aria-label="Previous item">◀</button><select id="sz-${id}" aria-label="${title}"></select><button class="btn small ghost" data-act="${id}-next" aria-label="Next item">▶</button></div>
     <div class="sz-stage"><i class="sz-top"></i><img id="sz-${id}-img" alt=""></div><p class="sz-info" id="sz-${id}-info"></p></div>`;
-  el.innerHTML = `<div class="b-head"><h2>Kích cỡ item</h2><button class="img-btn b-close" data-act="close" aria-label="Đóng"><img src="assets/ui/btn_close.png" alt=""></button></div>
-    <div class="sz-panes">${pane("ref", "So sánh với", "")}${pane("cur", "Đang chỉnh", "cur")}</div>
+  el.innerHTML = `<div class="b-head"><h2>Item sizes</h2><button class="img-btn b-close" data-act="close" aria-label="Close"><img src="assets/ui/btn_close.png" alt=""></button></div>
+    <details class="sz-filter" open><summary>1. Pick level · 2. Pick items (<b id="sz-n"></b>)</summary>
+      <div class="sz-row"><select id="sz-lv" aria-label="Pick level"><option value="">All items</option>${BUILD.levels.map((l) => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join("")}</select>
+        <button class="btn small ghost" data-act="f-all">Select all</button><button class="btn small ghost" data-act="f-none">Clear all</button><button class="btn small" data-act="f-go">3. Adjust selected items</button></div>
+      <div class="sz-checks">${GROUPS.map((g, gi) => `<fieldset><legend><label class="chk"><input type="checkbox" data-fg="${gi}" checked aria-label="Select all ${esc(g.name)}"><b>${esc(g.name)}</b></label></legend>${g.items.map((k) => `<label class="chk"><input type="checkbox" data-fk="${esc(k)}" checked>${esc(k)}</label>`).join("")}</fieldset>`).join("")}</div>
+    </details>
+    <div class="sz-panes">${pane("ref", "Compare with", "")}${pane("cur", "Adjusting", "cur")}</div>
     <div class="sz-ctrl">
-      <label class="range">Hệ số kích cỡ (×) <input type="number" id="sz-num" min="0.3" max="2.5" step="0.01" inputmode="decimal" aria-label="Nhập hệ số kích cỡ"><input type="range" id="sz-range" min="0.3" max="2.5" step="0.05" aria-label="Kéo hệ số kích cỡ"></label>
-      <div class="sz-row"><button class="btn small ghost" data-act="minus">−</button><button class="btn small ghost" data-act="plus">+</button><button class="btn small ghost" data-act="reset">Mặc định ×1</button><span class="muted" id="sz-count" style="margin-left:auto"></span></div>
-      <button class="btn" data-act="save">Lưu & sang món tiếp →</button>
+      <label class="range sz-all"><span>Set all selected items (<b id="sz-alln"></b>) to</span> <output id="sz-allv">×1.00</output><input type="range" id="sz-all" min="0.3" max="2.5" step="0.05" value="1" aria-label="Size factor for all selected items"></label>
+      <div class="sz-row"><button class="btn small" data-act="all-save" id="sz-allsave" disabled>💾 Save for all selected</button><button class="btn small ghost" data-act="all-undo" id="sz-allundo" disabled>Undo</button></div>
+      <label class="range">Size factor (×) <input type="number" id="sz-num" min="0.3" max="2.5" step="0.01" inputmode="decimal" aria-label="Size factor"><input type="range" id="sz-range" min="0.3" max="2.5" step="0.05" aria-label="Size factor slider"></label>
+      <div class="sz-row"><button class="btn small ghost" data-act="minus">−</button><button class="btn small ghost" data-act="plus">+</button><button class="btn small ghost" data-act="reset">Default ×1</button><span class="muted" id="sz-count" style="margin-left:auto"></span></div>
+      <button class="btn" data-act="save">Save & next item →</button>
     </div>`;
   const $$ = (s) => el.querySelector(s);
   const mult = () => S.draft ?? BUILD.sizes[list[S.cur].key] ?? 1;
+  // Set-all slider: previews one size factor on every item in the list (hand-set ones too); Save keeps it, Undo / close / new list restores `base`.
+  let ALLM = 1, base = null;
+  const putSize = (k, v) => { if (Math.abs(v - 1) < 0.001) delete BUILD.sizes[k]; else BUILD.sizes[k] = v; };
+  const setAll = (m) => {
+    ALLM = m; base ||= Object.fromEntries(list.map((x) => [x.key, BUILD.sizes[x.key]]));
+    for (const k in base) putSize(k, m);
+    S.draft = null; update();
+  };
+  const undoAll = () => { if (base) for (const [k, v] of Object.entries(base)) putSize(k, v ?? 1); base = null; S.draft = null; };
   const fillSelects = () => {
-    const opts = GROUPS.map((g) => `<optgroup label="${esc(g.name)}">${g.items.map((k) => `<option value="${esc(k)}">${esc(k)}${BUILD.sizes[k] ? ` · ×${BUILD.sizes[k].toFixed(2)}` : ""}</option>`).join("")}</optgroup>`).join("");
+    const keep = new Set(list.map((x) => x.key)), opts = GROUPS.map((g) => g.items.some((k) => keep.has(k)) ? `<optgroup label="${esc(g.name)}">${g.items.filter((k) => keep.has(k)).map((k) => `<option value="${esc(k)}">${esc(k)}${BUILD.sizes[k] ? ` · ×${BUILD.sizes[k].toFixed(2)}` : ""}</option>`).join("")}</optgroup>` : "").join("");
     $$("#sz-ref").innerHTML = opts; $$("#sz-cur").innerHTML = opts;
   };
   const update = () => {
@@ -2039,17 +2325,33 @@ function openSizer(onClose) {
     if (spr) outer: for (; row < spr.h; row++) for (let x = 0; x < spr.w; x++) if (spr.data[(row * spr.w + x) * 4 + 3] > 40) break outer;
     const top = parseFloat($$("#sz-cur-img").style.height) * (1 - (spr ? row / spr.h : 0));
     el.querySelectorAll(".sz-top").forEach((l) => (l.style.bottom = top + "px"));
-    const cm = (it) => REAL_CM[it.key] ?? GROUPS[it.gi].cm;
+    const cm = (it) => cmOf(it.key, it.gi);
     $$("#sz-ref-info").textContent = `${GROUPS[a.gi].name} · ~${cm(a)}cm · ×${(BUILD.sizes[a.key] ?? 1).toFixed(2)}`;
-    $$("#sz-cur-info").textContent = `${GROUPS[b.gi].name} · ~${cm(b)}cm · ${S.cur + 1}/${list.length}${S.draft !== null ? " · chưa lưu" : ""}`;
+    $$("#sz-cur-info").textContent = `${GROUPS[b.gi].name} · ~${cm(b)}cm · ${S.cur + 1}/${list.length}${S.draft !== null ? " · unsaved" : ""}`;
     $$("#sz-ref").value = a.key; $$("#sz-cur").value = b.key;
     $$("#sz-range").value = m;
     if (document.activeElement !== $$("#sz-num")) $$("#sz-num").value = m.toFixed(2); // đang gõ thì không ghi đè
-    $$("#sz-count").textContent = `${Object.keys(BUILD.sizes).length} món đã chỉnh`;
+    $$("#sz-count").textContent = `${Object.keys(BUILD.sizes).length} items adjusted`;
+    $$("#sz-all").value = ALLM; $$("#sz-allv").textContent = `×${ALLM.toFixed(2)}${base ? " · unsaved" : ""}`; $$("#sz-alln").textContent = list.length;
+    $$("#sz-allsave").disabled = $$("#sz-allundo").disabled = !base;
+  };
+  const syncChecks = () => {
+    el.querySelectorAll("[data-fk]").forEach((c) => (c.checked = sel.has(c.dataset.fk)));
+    el.querySelectorAll("[data-fg]").forEach((c) => { const n = GROUPS[+c.dataset.fg].items.filter((k) => sel.has(k)).length; c.checked = n > 0 && n === GROUPS[+c.dataset.fg].items.length; c.indeterminate = n > 0 && !c.checked; });
+    $$("#sz-n").textContent = `${sel.size} items`;
+  };
+  const applyFilter = () => {
+    if (!sel.size) { toast("No item selected"); return; }
+    const curKey = list[S.cur]?.key, refKey = list[S.ref]?.key; undoAll(); list = ALL.filter((x) => sel.has(x.key)); ALLM = 1;
+    const at = (k) => Math.max(0, list.findIndex((x) => x.key === k)); S.cur = at(curKey); S.ref = at(refKey); S.draft = null;
+    fillSelects();
+    el.querySelector(".sz-filter").open = false; update();
   };
   const go = (which, d) => { S[which] = (S[which] + d + list.length) % list.length; if (which === "cur") S.draft = null; update(); };
   el.addEventListener("click", (e) => {
     const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
+    if (act === "f-all" || act === "f-none") { sel.clear(); if (act === "f-all") ALL.forEach((x) => sel.add(x.key)); syncChecks(); }
+    if (act === "f-go") applyFilter();
     if (act === "ref-prev") go("ref", -1);
     if (act === "ref-next") go("ref", 1);
     if (act === "cur-prev") go("cur", -1);
@@ -2059,28 +2361,40 @@ function openSizer(onClose) {
     if (act === "save") {
       const k = list[S.cur].key, m = mult();
       if (Math.abs(m - 1) < 0.001) delete BUILD.sizes[k]; else BUILD.sizes[k] = m;
-      saveBuild(); fillSelects(); toast(`Đã lưu ${k}: ×${m.toFixed(2)}`, 1200);
+      base = null; // saving writes the whole build, so a set-all preview is kept too
+      saveBuild(); fillSelects(); toast(`Saved ${k}: ×${m.toFixed(2)}`, 1200);
       go("cur", 1);
     }
+    if (act === "all-save") { saveBuild(); base = null; fillSelects(); update(); toast(`Saved ${list.length} items at ×${ALLM.toFixed(2)}`, 1400); }
+    if (act === "all-undo") { undoAll(); ALLM = 1; update(); }
     if (act === "close") {
+      undoAll();
       el.remove();
       fitView(); // dựng lại sprite theo cỡ mới
       if (st?.layout === "scatter") { rebuildGraph(st.items); updateBlocked(); }
       onClose?.();
     }
   });
+  el.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.id === "sz-lv") { const lv = BUILD.levels.find((l) => l.id === t.value); sel.clear(); ALL.forEach((x) => { if (!lv || !lv.disabled?.[x.key]) sel.add(x.key); }); syncChecks(); }
+    if (t.dataset.fk) { if (t.checked) sel.add(t.dataset.fk); else sel.delete(t.dataset.fk); syncChecks(); }
+    if (t.dataset.fg) { for (const k of GROUPS[+t.dataset.fg].items) if (t.checked) sel.add(k); else sel.delete(k); syncChecks(); } // whole group on/off
+  });
   el.addEventListener("input", (e) => {
     if (e.target.id === "sz-range") { S.draft = +e.target.value; update(); }
+    if (e.target.id === "sz-all") setAll(+e.target.value);
     if (e.target.id === "sz-num") { const v = parseFloat(e.target.value.replace(",", ".")); if (v > 0) { S.draft = clamp(v, 0.3, 2.5); update(); } }
   });
   el.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "sz-num") { e.target.blur(); $$("[data-act=save]").click(); } });
   el.addEventListener("change", (e) => {
+    if (e.target.id === "sz-all") { fillSelects(); update(); } // dropdown shows the previewed ×
     if (e.target.id === "sz-num") update(); // rời ô: hiện lại giá trị đã kẹp trong [0.3, 2.5]
     if (e.target.id === "sz-ref") { S.ref = idx(e.target.value); update(); }
     if (e.target.id === "sz-cur") { S.cur = idx(e.target.value); S.draft = null; update(); }
   });
   document.body.append(el);
-  fillSelects(); requestAnimationFrame(update);
+  fillSelects(); syncChecks(); requestAnimationFrame(update);
 }
 
 // ================= ZOOM / KÉO MÀN HÌNH =================
@@ -2156,6 +2470,7 @@ $("#pbar").addEventListener("click", (e) => {
   if (act === "save") saveCurrent();
   if (act === "builder") openBuilder();
   if (act === "levels") openLevelPicker();
+  if (act === "diff") openDifficulty();
 });
 loadBuild();
 const minShow = new Promise((r) => setTimeout(r, 700));

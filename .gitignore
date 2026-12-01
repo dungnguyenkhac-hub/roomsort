@@ -3,3 +3,4 @@
 .forge/*.png
 .forge/ledger.*
 .forge/doctor.json
+.forge/__pycache__/
