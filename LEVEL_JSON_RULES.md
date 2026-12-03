@@ -33,29 +33,55 @@ Exporting one level gives `Level_1.json`. Exporting several gives `levels_N.json
 ## 1. Background
 
 ```json
-"background": { "id": "img:study", "name": "Study corner", "file": "study_corner_v3.jpg",
-  "frame": { "w": 1182, "h": 1280 },
-  "crop": { "x": 85, "y": 332, "w": 875, "h": 948, "screen": { "l": 201, "w": 981 } } }
+"background": { "id": "img:Background_1", "name": "Background_1", "file": "Background_1.jpg",
+  "frame": { "w": 1200, "h": 1280 }, "crop": null }
 ```
 
 | Field | Meaning |
 |---|---|
 | `id` | Background id. Pack backgrounds are `img:Background_<n>`. |
 | `name` | Display name. Pack backgrounds are `Background_<n>`. |
-| `file` | Image file name, such as `Background_7.jpg` or `study_corner_v3.jpg`. `null` for an image uploaded in the editor. |
-| `frame` | Size in pixels of the background as the level uses it, after `crop`. Item `frame` boxes use these pixels. |
-| `crop` | Part of the source image that is shown. `x, y, w, h` are source pixels, and this region is scaled to fill `frame`. `null` means the full image. |
-| `crop.screen` | Horizontal band of the frame, in frame pixels, that maps to the screen width. The player can pan sideways inside it. |
+| `file` | Image file, such as `Background_1.jpg`. `null` for an image uploaded in the editor. |
+| `frame` | The picture the level is laid out on, in pixels. Every item `x, y, w, h` is in these pixels. |
+| `crop` | `null`, or the part of the image the designer zoomed in on. |
+
+**The background is never stretched.** There are two cases:
+
+- **`crop` is `null`:** the frame is the image itself, at its own size. `Background_1.jpg` is 1200 × 1280, so `frame` is 1200 × 1280. Draw the image as it is.
+- **`crop` is set**, for example `{ "x": 85, "y": 332, "w": 875, "h": 948 }`:
+  - The frame is always 1182 × 1280.
+  - The crop box always has that same shape (875 / 948 = 1182 / 1280), so it scales evenly: every image pixel becomes 1182 / 875 = 1.351 frame pixels.
+  - To build the frame, take the image region from (x, y), size w × h, and scale it by that factor to 1182 × 1280.
+  - `x` / `y` can be slightly negative when the designer zoomed out under the top UI bar. That strip lies outside the image and is hidden by the bar, so fill it with any colour or a blurred copy of the image.
+
+`crop.screen` (`l`, `w`) is the horizontal band of the frame, in frame pixels, that fits the screen width. The player can pan sideways inside it.
 
 ## 2. Items
 
 ```json
 { "i": 0, "key": "Textbooks_3", "group": "Books", "file": "Textbooks_3",
-  "cm": 28.5, "size": 0.813, "scale": 1,
   "frame": { "x": 397.4, "y": 1038.8, "w": 106.7, "h": 106.7 },
-  "rot": -0.1387, "flip": true, "flipV": false, "seq": 20, "above": [3, 7],
-  "pos": [-0.7327, 0, -4.0916] }
+  "rot": -0.1387, "flip": true, "flipV": false, "seq": 20, "above": [3, 7], "cm": 28.5 }
 ```
+
+### Position (2D)
+
+Every position is flat 2D, in pixels of the background frame. There is nothing 3D in the file.
+
+| Field | Meaning |
+|---|---|
+| `frame.x`, `frame.y` | Centre of the item, in background frame pixels (origin top-left, y down). |
+| `frame.w`, `frame.h` | Size to draw the whole PNG at, in frame pixels. Any hand-set scale is already included. |
+| `rot` | Rotation in radians around the centre. Positive = clockwise. Degrees = `rot × 180 / π`. |
+| `flip` / `flipV` | Mirror horizontally / vertically. |
+| `seq` | Draw order. Higher `seq` is drawn later, on top. |
+
+**To draw a level:**
+1. Draw the background frame (see [1. Background](#1-background)).
+2. For each item, in ascending `seq`, draw its PNG with the centre at (`frame.x`, `frame.y`) and a size of `frame.w × frame.h`, rotated by `rot` and mirrored by `flip` / `flipV`.
+3. Scale the whole picture to the screen. Items move and scale together with the background.
+
+Example: Background_1 is 1200 × 1280 pixels and shown 600 pixels wide on screen, so everything is scaled by 0.5. An item with `frame` x 400, y 1000, w 100 is drawn centred at (200, 500) and 50 pixels wide.
 
 ### Settings
 
@@ -65,34 +91,8 @@ Exporting one level gives `Level_1.json`. Exporting several gives `levels_N.json
 | `key` | Item id (see [Naming](#naming)). |
 | `group` | Group name. It must match a box `group`. |
 | `file` | Sprite `assets/items/<file>.png`. Equal to `key`, except that paired items add `_front` / `_back`. |
+| `above` | Items that cover this one. It can be tapped only when all of them are gone. |
 | `cm` | Real-world size of the longest side, in cm. Informational. |
-| `size` | Longest side on the map, in world units, before `scale`. |
-| `scale` | Extra scale set by hand (1 = none). |
-
-### Position
-
-The easiest way to draw an item is with `frame`. It needs no camera maths:
-
-| Field | Meaning |
-|---|---|
-| `frame.x`, `frame.y` | Centre of the sprite, in background frame pixels (origin top-left, y down). |
-| `frame.w`, `frame.h` | Size to draw the whole PNG at, in frame pixels. `scale` is already included. |
-| `rot` | Rotation in radians around the centre. Positive = clockwise. |
-| `flip` / `flipV` | Mirror horizontally / vertically. |
-| `seq` | Draw order. Higher `seq` is drawn later, on top. |
-| `above` | Items that cover this one. |
-| `pos` | Same spot in world units `[x, y, z]`, where the item rests (`y` = height, 0 = floor plane). Use it only if you keep the 3D projection below. |
-
-**To draw a level:** draw the background at `frame` size, then draw each item's PNG centred on `(frame.x, frame.y)`, sized `frame.w × frame.h`, rotated by `rot`, mirrored by `flip` / `flipV`, in ascending `seq`. Then scale the whole picture to the screen.
-
-The projection the game uses, from world to screen (`k` = pixels per world unit, `(ox, oy)` = origin):
-
-```
-R = normalize(1, 0, 0.5)
-U = normalize(0.45, 1.25, -0.9)
-screenX = ox + (x·R.x + z·R.z) · k
-screenY = oy - (x·U.x + y·U.y + z·U.z) · k
-```
 
 ## 3. Difficulty
 
@@ -111,18 +111,18 @@ screenY = oy - (x·U.x + y·U.y + z·U.z) · k
 
 ```json
 "botPeak": 4,
-"difficulty": { "level": 4, "name": "Hard", "score": 0.683, "trayPeak": 4, "picksToTray": 4, "pickableAtStart": 5, "boxOrder": "designer" }
+"difficulty": { "level": 4, "name": "Hard", "score": 0.726, "trayPeak": 4, "picksToTray": 4, "pickableAtStart": 5, "boxOrder": "designer" }
 ```
 
 The numbers come from a test bot. It plays with 2 open boxes and no boosters. It always picks a matching item first. Otherwise it picks the item that uncovers the most useful items.
 
 | Field | Meaning |
 |---|---|
-| `botPeak` / `trayPeak` | Most tray slots the bot filled at once. A level is valid only when this is ≤ 4, which leaves at least 1 free slot. |
+| `botPeak` / `trayPeak` | Most tray slots the bot filled at once. A level is valid only when this is ≤ 5 (the 5 free slots; the bot loses on the 6th). |
 | `picksToTray` | Picks that had to go to the tray because no open box matched. |
 | `pickableAtStart` | Items that can go straight into a box on the first move. |
-| `score` | 0–1: 55 % `trayPeak / 4` + 35 % `picksToTray / items` (40 % or more counts as full) + 10 % fewer than 6 `pickableAtStart`. |
-| `level`, `name` | `score` in fifths: 1 Very easy (< 0.2), 2 Easy (< 0.4), 3 Medium (< 0.6), 4 Hard (< 0.8), 5 Very hard. |
+| `score` | 0–1, ranks orders inside one level: (`trayPeak` + share of picks sent to the tray, 40 % or more counts as 1) / 6. |
+| `level`, `name` | From `trayPeak`: 0–1 → 1 Very easy, 2 → 2 Easy, 3 → 3 Medium, 4 → 4 Hard, 5 → 5 Very hard. |
 | `boxOrder` | `"designer"`: the box row was chosen with 🎯 Difficulty. `"random"`: the row from the map seed. |
 
 `difficulty` is `null` when the bot cannot solve the level.
@@ -152,14 +152,28 @@ The designer sets the difficulty after building the map. It never moves items. O
 | Stationery | `Study_Item_` | 10 |
 | Glasses | `Glasses_` | 6 |
 | Briefcases | `Briefcase_` (paired) | 10 |
-| Backpacks | `Back_pack_` | 10 |
+| Backpacks | `Back_pack_` | 24 |
 | Brooms | `Broom_` (tall) | 10 |
-| Guitars | `Guitar_` (tall, paired) | 7 |
 | Cups | `Cup_` | 10 |
 | Kitchenware | `Kitchen_item_` | 20 |
 | Produce | `Veggie_Fruit_` | 40 |
-| Electronics | `Electronic_device_` | 10 |
-| Plushies | `Plush_` | 10 |
+| Electronics | `Electronic_device_` | 20 |
+| Plushies | `Plush_` | 30 |
 | Slippers | `Slippers_` | 10 |
 | Toy Vehicles | `Vehicles_` | 10 |
-| Clothes | `Clothing_` | 20 |
+| Clothes | `Clothing_` | 58 |
+| Dolls | `Doll_` | 4 |
+| Hair Clips | `Hairclip_` | 4 |
+| Washi Tape | `Washi_` | 4 |
+| Socks | `Sock_` | 4 |
+| Hats | `Hat_` | 14 |
+| Combs | `Comb_` | 4 |
+| Notebooks | `Notebook_` | 4 |
+| Towels | `Towel_` | 4 |
+| Milk Tea | `Milktea_` | 4 |
+| Hangers | `Hanger_` | 10 |
+| Glass Bottles | `Glass_bottle_` | 10 |
+| Gloves | `Gloves_` | 10 |
+| Handbags | `Handbag_` | 10 |
+| Instruments | `Guitar_` (tall, paired) + `Instrument_` | 7 + 10 |
+| Sports | `Sport_` | 10 |
